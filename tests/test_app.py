@@ -2207,3 +2207,23 @@ def test_eda_tool_exports(name, columns, lines, designators):
 def test_parts_column_is_a_designator_only_when_it_holds_designators():
     rep = analyze_text("Parts;MPN;Manufacturer\nOp-amp board;LM358DR;Texas Instruments\nTimer;NE555P;Texas Instruments\n")
     assert "designator" not in rep["mapping"]["columns"] and rep["lines"][0]["bom_mpn"] == "LM358DR"
+
+
+@pytest.mark.parametrize("sentence,field", [
+    ("This device does not comply with RoHS.", "rohs2"),
+    ("This device is no longer RoHS compliant.", "rohs2"),
+    ("RoHS compliant: No", "rohs2"),
+    ("This product does not comply with REACH.", "reach"),
+    ("REACH compliant: No", "reach"),
+])
+def test_datasheet_negative_compliance_sentences(monkeypatch, sentence, field):
+    monkeypatch.setattr(datasheet_ai, "available", lambda: False)
+    pdf = make_pdf([["ABC1234 Widget regulator", sentence, "Some other text."]])
+    assert extract_pdf(pdf, "abc1234.pdf").json()["fields"][field] == "non_compliant"
+
+
+def test_datasheet_not_exempt_gives_no_exemption(monkeypatch):
+    monkeypatch.setattr(datasheet_ai, "available", lambda: False)
+    pdf = make_pdf([["ABC1234 Widget regulator", "RoHS compliant. Not exempt under 7(a).", "Some other text."]])
+    f = extract_pdf(pdf, "abc1234.pdf").json()["fields"]
+    assert f["rohs2"] == "compliant" and not f["rohs_exemptions"]
