@@ -1504,6 +1504,18 @@ def test_svhc_tab(sample_candidate_list):
     assert "lead" in [x["id"] for x in client.get(f"/api/components/{cid}/sheet").json()["svhc"]]
 
 
+def test_svhc_alias_needs_a_space_before_the_parenthesis():
+    from app import svhc
+    svhc._patterns.cache_clear()
+    assert svhc.match_text("Class II") == [] and svhc.match_text("none (O2 free)") == []
+    assert [x["id"] for x in svhc.match_text("Cobalt(II) sulphate")] == ["cobalt-ii-sulphate"]
+    assert "bis-2-ethylhexyl-phthalate-dehp" in [x["id"] for x in svhc.match_text("DEHP")]
+    sys.path.insert(0, str(ROOT / "tools"))
+    from extract_svhc_candidate_list import ALIAS_RE
+    assert ALIAS_RE.findall("Lead(II) bis(methanesulfonate)") == []
+    assert ALIAS_RE.findall("Bis(2-ethylhexyl) phthalate (DEHP)") == ["DEHP"]
+
+
 def test_svhc_tab_without_the_list(monkeypatch):
     from app import svhc
     monkeypatch.setattr(svhc, "_data", lambda: {"substances": []})

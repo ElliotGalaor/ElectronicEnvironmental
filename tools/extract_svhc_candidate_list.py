@@ -34,7 +34,7 @@ COLUMNS = {
 }
 CAS_RE = re.compile(r"\b\d{2,7}-\d{2}-\d\b")
 EC_RE = re.compile(r"\b\d{3}-\d{3}-\d\b")
-ALIAS_RE = re.compile(r"\(([A-Z][A-Z0-9-]{1,11})\)")  # "Bis(2-ethylhexyl) phthalate (DEHP)" -> DEHP
+ALIAS_RE = re.compile(r"(?<=\s)\(([A-Z][A-Z0-9-]{1,11})\)")  # "Bis(2-ethylhexyl) phthalate (DEHP)" -> DEHP
 CHAIN_RE = re.compile(r"C\d+(-C\d+)?")  # "(C10-C13)": carbon chain length, too generic to identify a substance
 DATE_FORMATS = ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y", "%d-%b-%Y", "%d %B %Y", "%d.%m.%Y", "%d-%m-%Y")
 

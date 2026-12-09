@@ -46,8 +46,9 @@ def _patterns() -> list[tuple[dict, re.Pattern]]:
     out = []
     for s in substances():
         parts = [_word(cas) for cas in s.get("cas", [])]
-        parts += [_word(a) for a in s.get("aliases", [])]
         name = s.get("name", "")
+        # an abbreviation is a parenthesis after a space ("phthalate (DEHP)"), not "Lead(II)" or "HBO(O2)"
+        parts += [_word(a) for a in s.get("aliases", []) if re.search(r"\s\(" + re.escape(a) + r"\)", name)]
         if len(name) >= 4:
             parts.append("(?i:" + _word(name) + ")")
         if parts:
