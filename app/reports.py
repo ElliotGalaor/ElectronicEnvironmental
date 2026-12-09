@@ -142,11 +142,24 @@ def _excel_date(cell) -> None:
         cell.number_format = "dd-mm-yyyy"
 
 
+def _xlsx_clean(value):
+    """Strip the control characters Excel files cannot hold (tab and line breaks stay), in any nested value."""
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    if isinstance(value, str):
+        return ILLEGAL_CHARACTERS_RE.sub("", value)
+    if isinstance(value, dict):
+        return {k: _xlsx_clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_xlsx_clean(v) for v in value]
+    return value
+
+
 def report_xlsx(report: dict) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
+    report = _xlsx_clean(report)
     wb = Workbook()
     ws = wb.active
     ws.title = "Summary"
