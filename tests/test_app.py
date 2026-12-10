@@ -2227,3 +2227,13 @@ def test_datasheet_not_exempt_gives_no_exemption(monkeypatch):
     pdf = make_pdf([["ABC1234 Widget regulator", "RoHS compliant. Not exempt under 7(a).", "Some other text."]])
     f = extract_pdf(pdf, "abc1234.pdf").json()["fields"]
     assert f["rohs2"] == "compliant" and not f["rohs_exemptions"]
+
+
+def test_excel_report_drops_control_characters():
+    import openpyxl
+    bom = b"Designator,Quantity,MPN,Manufacturer\nR1,1,RC0603\x01X\x0b,Yageo\n"
+    r = client.post("/api/analyze?format=xlsx", files={"file": ("b.csv", bom)})
+    assert r.status_code == 200
+    ws = openpyxl.load_workbook(io.BytesIO(r.content))["Detail"]
+    values = [c.value for row in ws.iter_rows() for c in row]
+    assert "RC0603X" in values
