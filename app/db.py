@@ -575,8 +575,17 @@ def create(conn: sqlite3.Connection, data: dict) -> int:
     return cur.lastrowid
 
 
+MAX_ID = 2**63 - 1  # largest integer SQLite can store; a bigger id cannot exist
+
+
+def valid_id(value: int) -> bool:
+    return 1 <= value <= MAX_ID
+
+
 def update(conn: sqlite3.Connection, comp_id: int, data: dict) -> bool:
     rec = prepare(data)
+    if not valid_id(comp_id):
+        return False
     sets = ", ".join(f"{c} = ?" for c in rec)
     try:
         cur = conn.execute(f"UPDATE components SET {sets} WHERE id = ?", [*rec.values(), comp_id])
@@ -586,11 +595,15 @@ def update(conn: sqlite3.Connection, comp_id: int, data: dict) -> bool:
 
 
 def delete(conn: sqlite3.Connection, comp_id: int) -> bool:
+    if not valid_id(comp_id):
+        return False
     conn.execute("DELETE FROM component_equivalents WHERE a = ? OR b = ?", (comp_id, comp_id))
     return conn.execute("DELETE FROM components WHERE id = ?", (comp_id,)).rowcount > 0
 
 
 def get(conn: sqlite3.Connection, comp_id: int) -> dict | None:
+    if not valid_id(comp_id):
+        return None
     return row_to_dict(conn.execute("SELECT * FROM components WHERE id = ?", (comp_id,)).fetchone())
 
 

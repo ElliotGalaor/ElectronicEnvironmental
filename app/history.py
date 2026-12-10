@@ -95,9 +95,13 @@ def list_for(conn: sqlite3.Connection, user_id: int) -> list[dict]:
 
 
 def get_file(conn: sqlite3.Connection, user_id: int, history_id: int) -> tuple[str, bytes] | None:
+    if not 1 <= history_id <= 2**63 - 1:
+        return None
     row = conn.execute("SELECT filename, file_data FROM bom_history WHERE id = ? AND user_id = ?", (history_id, user_id)).fetchone()
     return (row["filename"], bytes(row["file_data"])) if row else None
 
 
 def delete(conn: sqlite3.Connection, user_id: int, history_id: int) -> bool:
+    if not 1 <= history_id <= 2**63 - 1:
+        return False
     return conn.execute("DELETE FROM bom_history WHERE id = ? AND user_id = ?", (history_id, user_id)).rowcount > 0
