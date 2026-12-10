@@ -705,6 +705,8 @@ def modified_bom_csv(data: bytes, filename: str, overrides, mapping: ColumnMappi
             row[c["mpn"]] = comp["mpn"]
             if "manufacturer" in c:
                 row[c["manufacturer"]] = comp["manufacturer"]
+            if "description" in c and comp.get("description"):
+                row[c["description"]] = comp["description"]
             for role in ("rohs2", "rohs3", "reach"):  # they described the replaced part
                 if role in c:
                     row[c[role]] = ""
