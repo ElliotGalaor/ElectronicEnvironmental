@@ -2248,3 +2248,9 @@ def test_excel_report_drops_control_characters():
     ws = openpyxl.load_workbook(io.BytesIO(r.content))["Detail"]
     values = [c.value for row in ws.iter_rows() for c in row]
     assert "RC0603X" in values
+
+
+def test_component_search_text_is_limited():
+    assert client.get("/api/components", params={"q": "a" * 200}).status_code == 200
+    r = client.get("/api/components", params={"q": "a" * 50000})
+    assert r.status_code == 422

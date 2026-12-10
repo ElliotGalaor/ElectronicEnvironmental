@@ -373,7 +373,7 @@ Exit code: `0` compliant, `1` needs review, `2` non-compliant (usable in continu
 | Method | Route | Purpose |
 |---|---|---|
 | POST | `/api/analyze?format=json\|xlsx\|csv\|bom` | analyse a BOM (`file`, optional `mapping`, `substitutions` and `classifications` = statuses given by hand; `save=1` or `history_id` for the history when signed in); `bom` returns the modified BOM |
-| GET | `/api/components?q=&status=issues&limit=&offset=` | search |
+| GET | `/api/components?q=&status=issues&limit=&offset=` | search (`q` at most 200 characters) |
 | GET/POST/PUT/DELETE | `/api/components[/{id}]` | manage a component |
 | POST | `/api/components/import` | bulk import (`file`, optional `mapping`) |
 | POST | `/api/table/preview?kind=bom\|components` | preview of a file: detected columns, offered fields, result of the reading (BOM) or simulation of the import (saves nothing) |

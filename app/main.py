@@ -870,7 +870,7 @@ def delete_history(history_id: int, user=Depends(require_user), conn=Depends(get
 
 @app.get("/api/components", summary="Search components")
 def list_components(
-    q: str = "",
+    q: str = Query(default="", max_length=200),
     status: str = Query(default="", description="'issues' to show only non-compliant / unknown components"),
     limit: int = Query(default=50, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
