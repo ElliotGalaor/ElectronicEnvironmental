@@ -474,6 +474,15 @@ def test_modified_bom_export():
     assert lines[2] == "R1;Yageo;RC0603FR-0710KL;"
 
 
+def test_modified_bom_export_replaces_the_description():
+    ne = comp_id("NE555P")
+    bom = "MPN;Manufacturer;Description\nCC0603KRX7R9BB104;Yageo;Capacitor 100 nF\n"
+    r = client.post("/api/analyze?format=bom", files={"file": ("b.csv", bom.encode())},
+                    data={"substitutions": json.dumps({"2": ne})})
+    lines = r.content.decode("utf-8-sig").splitlines()
+    assert lines[1] == "NE555P;Texas Instruments;Single bipolar timer, DIP-8;CC0603KRX7R9BB104 (Yageo)"
+
+
 def test_invalid_replacement():
     r = client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data={"substitutions": '{"99": 1}'})
     assert r.status_code == 422
