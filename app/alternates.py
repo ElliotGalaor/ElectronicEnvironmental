@@ -289,6 +289,8 @@ def confirm(conn: sqlite3.Connection, a: int, b: int) -> None:
 
 
 def unconfirm(conn: sqlite3.Connection, a: int, b: int) -> None:
+    if not (db.valid_id(a) and db.valid_id(b)):
+        return
     conn.execute("DELETE FROM component_equivalents WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", (a, b, b, a))
 
 

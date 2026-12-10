@@ -441,6 +441,17 @@ def test_confirm_equivalence():
     assert client.post(f"/api/components/{a}/equivalents", json={"other_id": a}).status_code == 422
 
 
+def test_component_id_beyond_64_bits_is_not_found():
+    big = 99999999999999999999
+    for path in ("", "/sheet", "/alternatives"):
+        assert client.get(f"/api/components/{big}{path}").status_code == 404
+    assert client.put(f"/api/components/{big}", json={"mpn": "a", "manufacturer": "b"}).status_code == 404
+    assert client.delete(f"/api/components/{big}").status_code == 404
+    a = comp_id("NE555P")
+    assert client.post(f"/api/components/{a}/equivalents", json={"other_id": big}).status_code == 422
+    assert client.delete(f"/api/components/{a}/equivalents/{big}").status_code == 204
+
+
 BOM_SWAP = "Designator;Manufacturer;MPN\nU1;Example Corp;DEMO-LEADED-DIP8\nR1;Yageo;RC0603FR-0710KL\n"
 
 
