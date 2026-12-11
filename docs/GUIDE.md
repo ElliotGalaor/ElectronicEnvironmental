@@ -213,6 +213,10 @@ An approved account can add `RRC_DAILY_ADDITIONS` new components per 24 hours (d
 a PDF datasheet or an import. An import that would go over the limit is refused as a whole. Edits of existing
 components are not limited.
 
+Text fields have a length limit, in the forms and in the API (422 beyond it): 200 characters for names, part
+numbers and codes, 1,000 for lists of exemptions or SVHCs, 5,000 for descriptions and notes. A row of an import
+that goes over it is reported as an error.
+
 Without `RRC_ADMIN_EMAIL`, accounts can be approved from the command line (`python cli.py approve <e-mail>`).
 `RRC_OPEN_EDITING=1` lets anyone change the database without an account, for development or a private server.
 
