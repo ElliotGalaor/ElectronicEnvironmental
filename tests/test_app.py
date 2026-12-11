@@ -2107,6 +2107,11 @@ def test_page_semantics_for_assistive_technologies():
     for info in ("exemptInfo", "eccnInfo", "mfrInfo", "svhcInfo"):
         assert f'<dl class="card mfrinfo" id="{info}">' in page
     assert 'id="mapResultWrap" tabindex="0" role="region"' in page
+    for box in ("exampleError", "error", "reviewError", "classifyError", "exemptError", "eccnError",
+                "mfrError", "dlgError", "authError", "mapAlert"):
+        assert f'<div id="{box}" role="alert" class="alert' in page, box  # errors are announced
+    for box in ("authInfo", "importMsg"):
+        assert f'<div id="{box}" role="status" class="alert' in page, box
     js = client.get("/static/app.js").text
     assert '<li><button type="button" data-k="${s.key}" aria-pressed="false"' in js  # legends: buttons in plain items
     assert 'role="button"' not in js and "setTitle(" in js  # page titles follow the page shown

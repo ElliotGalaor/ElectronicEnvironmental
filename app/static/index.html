@@ -59,7 +59,7 @@
         </div>
         <p class="muted small">Free, no account needed. Your file is only kept if you sign in, to find it again in
           your history.</p>
-        <div id="exampleError" class="alert error" hidden></div>
+        <div id="exampleError" role="alert" class="alert error" hidden></div>
       </div>
 
       <figure class="card sample" aria-label="Example of an analysis result">
@@ -160,7 +160,7 @@
         since. The 20 most recent analyses are kept.</p>
     </div>
 
-    <div id="error" class="alert error" hidden></div>
+    <div id="error" role="alert" class="alert error" hidden></div>
 
     <div id="analysing" class="alert loading" role="status" aria-live="polite" hidden>
       <span class="spinner" aria-hidden="true"></span>
@@ -246,7 +246,7 @@
       </div>
     </div>
     <div id="editBox" class="card editbox" hidden></div>
-    <div id="importMsg" class="alert" hidden></div>
+    <div id="importMsg" role="status" class="alert" hidden></div>
     <div class="tablewrap">
       <table class="grid cards-sm" id="comps">
         <thead><tr>
@@ -438,8 +438,8 @@
       <button type="button" class="linkbtn small" id="btnForgot" hidden>Forgot your password?</button>
       <div id="authCaptcha" class="captcha" hidden></div>
     </div>
-    <div id="authInfo" class="alert success" hidden></div>
-    <div id="authError" class="alert error" hidden></div>
+    <div id="authInfo" role="status" class="alert success" hidden></div>
+    <div id="authError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions"><span class="spacer"></span>
       <button type="button" class="btn" id="btnAuthCancel">Cancel</button>
       <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
@@ -451,7 +451,7 @@
 <dialog id="dlgReview" class="narrow">
   <h2>Edit access request</h2>
   <p id="reviewInfo"></p>
-  <div id="reviewError" class="alert error" hidden></div>
+  <div id="reviewError" role="alert" class="alert error" hidden></div>
   <div class="dlgactions"><span class="spacer"></span>
     <button type="button" class="btn" id="btnReviewClose">Close</button>
     <button type="button" class="btn primary" id="btnReviewSignIn" hidden>Sign in</button>
@@ -471,7 +471,7 @@
     <div id="classifySameList" class="choices samelist"></div>
   </div>
   <p class="muted small">For this analysis only: the exports and the history keep it, the component database is not changed.</p>
-  <div id="classifyError" class="alert error" hidden></div>
+  <div id="classifyError" role="alert" class="alert error" hidden></div>
   <div class="dlgactions"><span class="spacer"></span>
     <button type="button" class="btn" id="btnClassifyCancel">Cancel</button>
     <button type="button" class="btn primary" id="btnClassifyApply">Apply</button>
@@ -494,7 +494,7 @@
     <div class="formgrid single">
       <label>Notes<textarea name="notes" rows="5" placeholder="Renewal application pending, replacement plan, internal deadlines…"></textarea></label>
     </div>
-    <div id="exemptError" class="alert error" hidden></div>
+    <div id="exemptError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions"><span class="spacer"></span>
       <button type="button" class="btn" id="btnExemptCancel">Cancel</button>
       <button type="submit" class="btn primary">Save</button>
@@ -510,7 +510,7 @@
       <label class="wide">Title (shown instead of the summary)<input name="title" placeholder="e.g. Microcontrollers not controlled by 3A001"></label>
       <label class="wide">Notes<textarea name="notes" rows="4" placeholder="Licences, applicable exceptions (e.g. NLR, ENC), internal remarks…"></textarea></label>
     </div>
-    <div id="eccnError" class="alert error" hidden></div>
+    <div id="eccnError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions"><span class="spacer"></span>
       <button type="button" class="btn" id="btnEccnCancel">Cancel</button>
       <button type="submit" class="btn primary">Save</button>
@@ -522,7 +522,7 @@
 <dialog id="dlgMap" class="wide">
   <form id="mapForm" method="dialog">
     <h2>Column mapping <span class="muted" id="mapFile"></span></h2>
-    <div id="mapAlert" class="alert" hidden></div>
+    <div id="mapAlert" role="alert" class="alert" hidden></div>
     <p class="muted small" id="mapIntro"></p>
     <div class="maphead">
       <label>Header row
@@ -572,7 +572,7 @@
       <label class="wide">Notes<textarea name="notes" rows="4" placeholder="Compliance contact, link to the RoHS/REACH declarations, remarks…"></textarea></label>
     </div>
     <p class="muted small">Leaving a field empty restores the default value known for this manufacturer, if there is one.</p>
-    <div id="mfrError" class="alert error" hidden></div>
+    <div id="mfrError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions">
       <span class="spacer"></span>
       <button type="button" class="btn" id="btnMfrCancel">Cancel</button>
@@ -621,7 +621,7 @@
       <label>Source<input name="source" placeholder="Manufacturer declaration, URL…"></label>
       <label>Last checked<input name="last_checked" type="date"></label>
     </div>
-    <div id="dlgError" class="alert error" hidden></div>
+    <div id="dlgError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions">
       <button type="button" class="btn danger" id="btnDelete">Delete</button>
       <span class="spacer"></span>
