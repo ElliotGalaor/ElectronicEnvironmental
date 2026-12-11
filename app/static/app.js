@@ -825,13 +825,14 @@ async function openManufacturer(key) {
   $("#mfrList").hidden = true;
   $("#mfrDetail").hidden = false;
   $("#mfrName").textContent = "Loading…";
+  $("#mfrBody").hidden = false;
   try {
     currentMfr = await (await api("/api/manufacturers/" + encodeURIComponent(key === "" ? "_" : key))).json();
   } catch (e) {
     currentMfr = null;
     $("#mfrName").textContent = "Manufacturer not found";
-    $("#mfrAliases").textContent = e.message;
-    $("#mfrCards").innerHTML = $("#mfrInfo").innerHTML = $("#mfrComps tbody").innerHTML = "";
+    $("#mfrAliases").textContent = e.message === "Manufacturer not found" ? "" : e.message;
+    $("#mfrBody").hidden = true;
     $("#btnEditMfr").hidden = true;
     return;
   }
@@ -1590,6 +1591,7 @@ async function openSvhc(id) {
   $("#svhcList").hidden = true;
   $("#svhcDetail").hidden = false;
   $("#svhcName").textContent = "Loading…";
+  $("#svhcBody").hidden = false;
   $("#svhcInfo").innerHTML = "";
   $("#svhcComps tbody").innerHTML = "";
   let s;
@@ -1597,6 +1599,7 @@ async function openSvhc(id) {
     s = await (await api("/api/svhc/" + encodeURIComponent(id))).json();
   } catch (e) {
     $("#svhcName").textContent = "Error: " + e.message;
+    $("#svhcBody").hidden = true;
     return;
   }
   const none = `<span class="muted">—</span>`;
@@ -1853,6 +1856,7 @@ async function openExemption(code) {
   $("#exemptDetail").hidden = false;
   $("#exemptCode").textContent = code;
   $("#exemptSummary").textContent = "Loading…";
+  $("#btnEditExempt").hidden = true;
   try {
     currentExemption = await (await api("/api/exemptions/" + encodeURIComponent(code))).json();
   } catch (e) {
@@ -1865,6 +1869,8 @@ async function openExemption(code) {
 
 function renderExemption() {
   const e = currentExemption;
+  // Same rule as the server: notes need an Annex III/IV code or a code some component uses
+  $("#btnEditExempt").hidden = !e.found && !(e.components || []).length;
   setTitle(e.found ? `Exemption ${e.code}` : e.input, "RoHS exemptions");
   $("#exemptCode").innerHTML = `${e.found ? `Exemption ${esc(e.code)}` : esc(e.input)} ${statusBadge(e.status)}`;
   $("#exemptSummary").textContent = e.found ? e.annex_label : "This code does not match any exemption in Annexes III and IV.";
