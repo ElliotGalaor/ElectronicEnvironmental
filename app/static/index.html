@@ -496,7 +496,7 @@
   <form id="exemptForm" method="dialog">
     <h2>Notes on the exemption</h2>
     <div class="formgrid single">
-      <label>Notes<textarea name="notes" rows="5" placeholder="Renewal application pending, replacement plan, internal deadlines…"></textarea></label>
+      <label>Notes<textarea name="notes" maxlength="5000" rows="5" placeholder="Renewal application pending, replacement plan, internal deadlines…"></textarea></label>
     </div>
     <div id="exemptError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions"><span class="spacer"></span>
@@ -511,8 +511,8 @@
   <form id="eccnForm" method="dialog">
     <h2>ECCN code</h2>
     <div class="formgrid">
-      <label class="wide">Title (shown instead of the summary)<input name="title" placeholder="e.g. Microcontrollers not controlled by 3A001"></label>
-      <label class="wide">Notes<textarea name="notes" rows="4" placeholder="Licences, applicable exceptions (e.g. NLR, ENC), internal remarks…"></textarea></label>
+      <label class="wide">Title (shown instead of the summary)<input name="title" maxlength="200" placeholder="e.g. Microcontrollers not controlled by 3A001"></label>
+      <label class="wide">Notes<textarea name="notes" maxlength="5000" rows="4" placeholder="Licences, applicable exceptions (e.g. NLR, ENC), internal remarks…"></textarea></label>
     </div>
     <div id="eccnError" role="alert" class="alert error" hidden></div>
     <div class="dlgactions"><span class="spacer"></span>
@@ -570,10 +570,10 @@
   <form id="mfrForm" method="dialog">
     <h2>Manufacturer information</h2>
     <div class="formgrid">
-      <label class="wide">Display name<input name="name"></label>
-      <label class="wide">Website<input name="website" placeholder="https://www.example.com" autocomplete="off"></label>
-      <label>Headquarters country<input name="country" list="countryList" placeholder="e.g. US, Germany" autocomplete="off"></label>
-      <label class="wide">Notes<textarea name="notes" rows="4" placeholder="Compliance contact, link to the RoHS/REACH declarations, remarks…"></textarea></label>
+      <label class="wide">Display name<input name="name" maxlength="200"></label>
+      <label class="wide">Website<input name="website" maxlength="200" placeholder="https://www.example.com" autocomplete="off"></label>
+      <label>Headquarters country<input name="country" maxlength="200" list="countryList" placeholder="e.g. US, Germany" autocomplete="off"></label>
+      <label class="wide">Notes<textarea name="notes" maxlength="5000" rows="4" placeholder="Compliance contact, link to the RoHS/REACH declarations, remarks…"></textarea></label>
     </div>
     <p class="muted small">Leaving a field empty restores the default value known for this manufacturer, if there is one.</p>
     <div id="mfrError" role="alert" class="alert error" hidden></div>
@@ -597,11 +597,11 @@
     </label>
     <div id="pdfStatus" class="pdfstatus" hidden></div>
     <div class="formgrid">
-      <label>Manufacturer part number *<input name="mpn" required list="mpnList" autocomplete="off"></label>
+      <label>Manufacturer part number *<input name="mpn" maxlength="200" required list="mpnList" autocomplete="off"></label>
       <datalist id="mpnList"></datalist>
-      <label>Manufacturer<input name="manufacturer" list="mfrOptions" autocomplete="off"></label>
+      <label>Manufacturer<input name="manufacturer" maxlength="200" list="mfrOptions" autocomplete="off"></label>
       <datalist id="mfrOptions"></datalist>
-      <label class="wide">Description<input name="description"></label>
+      <label class="wide">Description<input name="description" maxlength="5000"></label>
       <label>RoHS 2 (2011/65/EU)
         <select name="rohs2">
           <option value="compliant">Compliant</option><option value="exemption">Compliant with exemption</option>
@@ -617,12 +617,12 @@
           <option value="compliant">Compliant (no SVHC &gt; 0.1 %)</option><option value="svhc">Contains SVHC &gt; 0.1 %</option>
           <option value="non_compliant">Non-compliant</option><option value="unknown">Unknown</option>
         </select></label>
-      <label>RoHS exemptions<input name="rohs_exemptions" placeholder="e.g. 7(c)-I, 6(c)"></label>
-      <label class="wide">SVHCs present<input name="svhc_list" placeholder="e.g. Lead (CAS 7439-92-1)"></label>
-      <label>ECCN (export control)<input name="eccn" placeholder="e.g. EAR99, 5A992.c" autocomplete="off"></label>
-      <label>Country of origin<input name="country_of_origin" list="countryList" placeholder="e.g. CN, MY, Germany" autocomplete="off"></label>
+      <label>RoHS exemptions<input name="rohs_exemptions" maxlength="1000" placeholder="e.g. 7(c)-I, 6(c)"></label>
+      <label class="wide">SVHCs present<input name="svhc_list" maxlength="1000" placeholder="e.g. Lead (CAS 7439-92-1)"></label>
+      <label>ECCN (export control)<input name="eccn" maxlength="200" placeholder="e.g. EAR99, 5A992.c" autocomplete="off"></label>
+      <label>Country of origin<input name="country_of_origin" maxlength="200" list="countryList" placeholder="e.g. CN, MY, Germany" autocomplete="off"></label>
       <datalist id="countryList"></datalist>
-      <label>Source<input name="source" placeholder="Manufacturer declaration, URL…"></label>
+      <label>Source<input name="source" maxlength="200" placeholder="Manufacturer declaration, URL…"></label>
       <label>Last checked<input name="last_checked" type="date"></label>
     </div>
     <div id="dlgError" role="alert" class="alert error" hidden></div>
