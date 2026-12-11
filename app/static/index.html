@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=40">
+<link rel="stylesheet" href="/static/style.css?v=41">
 </head>
 <body>
 <header class="top">
@@ -326,6 +326,7 @@
     <div id="svhcDetail" hidden>
       <a href="#svhc" class="back">‹ All SVHC</a>
       <div class="mfrhead"><div><h2 id="svhcName"></h2><div class="muted">REACH Candidate List substance</div></div></div>
+      <div id="svhcBody">
       <dl class="card mfrinfo" id="svhcInfo"></dl>
       <h3 class="section">Database components containing this substance</h3>
       <div class="tablewrap">
@@ -333,6 +334,7 @@
           <thead><tr><th>Part number</th><th>Manufacturer</th><th>Description</th><th>SVHC declared</th><th>REACH</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
+      </div>
       </div>
     </div>
   </section>
@@ -405,6 +407,7 @@
         </div>
         <button class="btn" id="btnEditMfr">Edit the information</button>
       </div>
+      <div id="mfrBody">
       <div class="cards" id="mfrCards"></div>
       <dl class="card mfrinfo" id="mfrInfo"></dl>
       <h3 class="section">Components in the database</h3>
@@ -415,6 +418,7 @@
           </tr></thead>
           <tbody></tbody>
         </table>
+      </div>
       </div>
     </div>
   </section>
@@ -631,6 +635,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=40"></script>
+<script src="/static/app.js?v=41"></script>
 </body>
 </html>

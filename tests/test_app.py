@@ -2276,3 +2276,12 @@ def test_component_search_text_is_limited():
     assert client.get("/api/components", params={"q": "a" * 200}).status_code == 200
     r = client.get("/api/components", params={"q": "a" * 50000})
     assert r.status_code == 422
+
+
+def test_not_found_pages_hide_their_empty_parts():
+    js, page = client.get("/static/app.js").text, client.get("/").text
+    # an unknown exemption code offers no "Edit the notes" button (the server would refuse the notes)
+    assert '$("#btnEditExempt").hidden = !e.found && !(e.components || []).length;' in js
+    # the not-found manufacturer and SVHC pages hide their cards and empty components table
+    assert 'id="mfrBody"' in page and 'id="svhcBody"' in page
+    assert '$("#mfrBody").hidden = true;' in js and '$("#svhcBody").hidden = true;' in js
