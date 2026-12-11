@@ -376,13 +376,21 @@ def test_manufacturer_page_groups_aliases():
     assert client.get("/api/manufacturers/nonexistent-xyz").status_code == 404
 
 
+def test_edit_unknown_manufacturer_is_refused():
+    before = len(client.get("/api/manufacturers").json())
+    assert client.put("/api/manufacturers/zzznew", json={"name": "Zzz"}).status_code == 404
+    assert client.put("/api/manufacturers/qqq", json={}).status_code == 404
+    assert client.get("/api/manufacturers/zzznew").status_code == 404
+    assert len(client.get("/api/manufacturers").json()) == before
+
+
 def test_edit_manufacturer():
-    r = client.put("/api/manufacturers/example", json={"website": "example.com", "country": "France", "notes": "fictitious"})
+    r = client.put("/api/manufacturers/murata", json={"website": "example.com", "country": "France", "notes": "fictitious"})
     assert r.status_code == 200, r.text
     d = r.json()
     assert (d["website"], d["country"], d["notes"]) == ("https://example.com", "FR", "fictitious")
     assert not d["website_is_default"]
-    assert client.put("/api/manufacturers/example", json={"website": "not a website"}).status_code == 422
+    assert client.put("/api/manufacturers/murata", json={"website": "not a website"}).status_code == 422
     # Emptied field: back to the known default value
     d = client.put("/api/manufacturers/murata", json={"website": ""}).json()
     assert d["website"] == "https://www.murata.com" and d["website_is_default"]
