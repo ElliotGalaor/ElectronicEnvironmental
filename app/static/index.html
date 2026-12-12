@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=41">
+<link rel="stylesheet" href="/static/style.css?v=42">
 </head>
 <body>
 <header class="top">
@@ -368,6 +368,7 @@
         <div><h2 id="eccnCode"></h2><div class="muted" id="eccnSummary"></div></div>
         <button class="btn" id="btnEditEccn">Edit the title and notes</button>
       </div>
+      <div id="eccnBody">
       <div class="cards" id="eccnParts"></div>
       <dl class="card mfrinfo" id="eccnInfo"></dl>
       <h3 class="section">Database components with this code</h3>
@@ -379,6 +380,7 @@
       </div>
       <p class="muted small">The summary by category, group and reason for control is indicative: only the official
         definition is authoritative for an export decision.</p>
+      </div>
     </div>
   </section>
 
@@ -635,6 +637,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=41"></script>
+<script src="/static/app.js?v=42"></script>
 </body>
 </html>

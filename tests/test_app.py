@@ -2285,3 +2285,9 @@ def test_not_found_pages_hide_their_empty_parts():
     # the not-found manufacturer and SVHC pages hide their cards and empty components table
     assert 'id="mfrBody"' in page and 'id="svhcBody"' in page
     assert '$("#mfrBody").hidden = true;' in js and '$("#svhcBody").hidden = true;' in js
+
+
+def test_not_found_eccn_page_hides_its_empty_parts():
+    js, page = client.get("/static/app.js").text, client.get("/").text
+    assert 'id="eccnBody"' in page
+    assert '$("#eccnBody").hidden = true;' in js and '$("#eccnBody").hidden = false;' in js
