@@ -802,6 +802,11 @@ async function loadManufacturers() {
 }
 $("#mfrSearch").addEventListener("input", renderManufacturers);
 
+// Text of an empty list: about the search when there is one, else the usual "nothing in the database" text
+function noMatchRow(cols, q, what, whenEmpty) {
+  return `<tr><td colspan="${cols}" class="muted">${q ? `No ${what} matches "${esc(q)}".` : whenEmpty}</td></tr>`;
+}
+
 function renderManufacturers() {
   const q = $("#mfrSearch").value.trim().toLowerCase();
   const rows = MFRS.filter((m) => !q || [m.name, m.key, ...m.aliases].join(" ").toLowerCase().includes(q));
@@ -816,7 +821,7 @@ function renderManufacturers() {
       <td>${mfrLink(m.name, m.key)}</td><td>${s.components}</td><td>${rohs}</td><td>${reach}</td>
       <td>${s.eccn_controlled ? `<span class="badge b-eccn">${s.eccn_controlled}</span>` : ""}</td>
       <td>${country(m.country)}</td><td>${siteLink(m.website)}</td></tr>`;
-  }).join("") || `<tr><td colspan="7" class="muted">No manufacturers.</td></tr>`;
+  }).join("") || noMatchRow(7, q, "manufacturer", "No manufacturers.");
 }
 
 let currentMfr = null;
@@ -1737,7 +1742,7 @@ function renderEccnList() {
       <td>${e.controlled ? `<span class="badge b-eccn">Controlled</span>` : `<span class="badge b-compliant">Not listed</span>`}</td>
       <td>${e.components}</td>
       <td class="small">${e.manufacturer_links.map((m) => mfrLink(m.name, m.key)).join(", ")}</td></tr>`).join("")
-    || `<tr><td colspan="5" class="muted">No ECCN code in the database.</td></tr>`;
+    || noMatchRow(5, q, "ECCN code", "No ECCN code in the database.");
   const u = ECCNS.unknown_components;
   $("#eccnUnknown").textContent = u ? `${plural(u, "component")} without an ECCN.` : "";
 }
@@ -1842,7 +1847,7 @@ function renderExemptionList() {
       <td>${statusBadge(e.status)}</td>
       <td>${e.components}</td>
       <td class="small">${e.manufacturer_links.map((m) => mfrLink(m.name, m.key)).join(", ")}</td></tr>`).join("")
-    || `<tr><td colspan="6" class="muted">No exemption used by the database components.</td></tr>`;
+    || noMatchRow(6, q, "exemption", "No exemption used by the database components.");
   const up = EXEMPTIONS.upcoming;
   $("#exemptSource").innerHTML = EXEMPTIONS.version
     ? `Official text: Directive 2011/65/EU consolidated as of ${esc(EXEMPTIONS.version)}
