@@ -2285,3 +2285,11 @@ def test_not_found_pages_hide_their_empty_parts():
     # the not-found manufacturer and SVHC pages hide their cards and empty components table
     assert 'id="mfrBody"' in page and 'id="svhcBody"' in page
     assert '$("#mfrBody").hidden = true;' in js and '$("#svhcBody").hidden = true;' in js
+
+
+def test_empty_search_on_lists_is_not_reported_as_an_empty_database():
+    js = client.get("/static/app.js").text
+    assert "function noMatchRow(" in js
+    for what in ("manufacturer", "ECCN code", "exemption"):
+        assert f'q, "{what}"' in js, what
+    assert 'matches "${esc(q)}"' in js  # the search text is escaped
