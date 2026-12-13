@@ -2287,6 +2287,12 @@ def test_not_found_pages_hide_their_empty_parts():
     assert '$("#mfrBody").hidden = true;' in js and '$("#svhcBody").hidden = true;' in js
 
 
+def test_not_found_eccn_page_hides_its_empty_parts():
+    js, page = client.get("/static/app.js").text, client.get("/").text
+    assert 'id="eccnBody"' in page
+    assert '$("#eccnBody").hidden = true;' in js and '$("#eccnBody").hidden = false;' in js
+
+
 def test_text_fields_have_a_length_limit():
     """Names, codes and notes beyond a sensible length are refused with a 422 instead of stored."""
     long_name, long_text = "X" * 201, "X" * 5001

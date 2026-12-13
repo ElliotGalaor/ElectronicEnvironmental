@@ -1753,6 +1753,7 @@ async function openEccn(code) {
     currentEccn = null;
     $("#eccnSummary").textContent = "Code not found: " + e.message;
     $("#eccnParts").innerHTML = $("#eccnInfo").innerHTML = $("#eccnComps tbody").innerHTML = "";
+    $("#eccnBody").hidden = true;
     $("#btnEditEccn").hidden = true;
     return;
   }
@@ -1763,6 +1764,7 @@ function renderEccn() {
   const e = currentEccn;
   setTitle(e.code, "ECCN codes");
   $("#btnEditEccn").hidden = false;
+  $("#eccnBody").hidden = false;
   $("#eccnCode").innerHTML = `${esc(e.code)} ${e.controlled ? `<span class="badge b-svhc">Subject to export control</span>` : `<span class="badge b-compliant">Not listed (EAR99)</span>`}`;
   $("#eccnSummary").textContent = e.title || e.summary;
   $("#eccnParts").innerHTML = e.parts.length ? e.parts.map((p) => `<div class="vcard part">
