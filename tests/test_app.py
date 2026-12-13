@@ -2336,3 +2336,15 @@ def test_text_fields_have_a_length_limit():
     # Text within the limits is still accepted
     assert client.put("/api/manufacturers/murata", json={"name": "Murata", "notes": "X" * 5000}).status_code == 200
     assert client.post("/api/components", json={"mpn": "LONG-OK", "description": "X" * 5000}).status_code == 201
+
+
+def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_list):
+    from app import svhc
+    svhc._patterns.cache_clear()
+    ids = lambda t: [x["id"] for x in svhc.match_text(t)]  # noqa: E731
+    for text in ("Lead free", "DEHP free", "No SVHC (no DEHP, no lead)", "without lead", "free of lead",
+                 "no cadmium or lead", "Lead not present"):
+        assert ids(text) == [], text
+    assert ids("No SVHC. Lead 0.2 %") == ["lead"]
+    assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
+    assert ids("no lead (CAS 7439-92-1)") == ["lead"]

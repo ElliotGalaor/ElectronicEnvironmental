@@ -258,7 +258,8 @@ Updating the official text when a new consolidated version is published:
 and CAS numbers, their date of inclusion, the reason for inclusion and the number of database components that
 contain them (501 substances, latest inclusion on 4 February 2026, `data/svhc_candidate_list.json`). A
 substance's page lists those components. A component is linked to a substance when its SVHC
-list gives the substance's CAS number, its abbreviation (`DEHP`) or its English name.
+list gives the substance's CAS number, its abbreviation (`DEHP`) or its English name. A name or abbreviation
+that the text says is absent (`no lead`, `without DEHP`, `Cadmium free`) is not linked; a CAS number always is.
 
 ECHA's site does not let scripts download the list. To update it after new inclusions (about twice a year),
 export the table of https://echa.europa.eu/candidate-list-table from a browser (Excel or CSV), then:
