@@ -2306,6 +2306,14 @@ def test_excel_report_marks_truncated_descriptions(length):
     assert description in client.post("/api/analyze?format=csv", files=files).text
 
 
+def test_empty_search_on_lists_is_not_reported_as_an_empty_database():
+    js = client.get("/static/app.js").text
+    assert "function noMatchRow(" in js
+    for what in ("manufacturer", "ECCN code", "exemption"):
+        assert f'q, "{what}"' in js, what
+    assert 'matches "${esc(q)}"' in js  # the search text is escaped
+
+
 def test_not_found_eccn_page_hides_its_empty_parts():
     js, page = client.get("/static/app.js").text, client.get("/").text
     assert 'id="eccnBody"' in page
