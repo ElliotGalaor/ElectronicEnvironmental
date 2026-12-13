@@ -507,6 +507,11 @@ def normalize_date(value: str | None, field: str = "last_checked") -> str:
     return date
 
 
+# Longest text an editor can save (characters): names and codes, lists of codes, descriptions and notes.
+MAX_SHORT, MAX_LIST, MAX_LONG = 200, 1000, 5000
+FIELD_LIMITS = {"description": MAX_LONG, "rohs_exemptions": MAX_LIST, "svhc_list": MAX_LIST}
+
+
 def prepare(data: dict) -> dict:
     """Validate and normalise a component record."""
     mpn = (data.get("mpn") or "").strip()
@@ -514,6 +519,10 @@ def prepare(data: dict) -> dict:
         raise ValidationError("The manufacturer part number (mpn) is required")
     rec = {f: str(data.get(f) or "").strip() for f in FIELDS}
     rec["mpn"] = mpn
+    for f, value in rec.items():
+        limit = FIELD_LIMITS.get(f, MAX_SHORT)
+        if len(value) > limit:
+            raise ValidationError(f"{f!r} is too long ({len(value)} characters; at most {limit})")
     rec["rohs2"] = clean_status(rec["rohs2"], ROHS_STATUSES, "rohs2")
     rec["rohs3"] = clean_status(rec["rohs3"], ROHS_STATUSES, "rohs3")
     rec["reach"] = clean_status(rec["reach"], REACH_STATUSES, "reach")

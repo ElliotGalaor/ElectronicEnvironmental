@@ -2304,3 +2304,27 @@ def test_excel_report_marks_truncated_descriptions(length):
     summary = [row[0] for row in workbook["Summary"].values]
     assert ("Truncated cells" in summary) == (length > 32767)
     assert description in client.post("/api/analyze?format=csv", files=files).text
+
+
+def test_not_found_eccn_page_hides_its_empty_parts():
+    js, page = client.get("/static/app.js").text, client.get("/").text
+    assert 'id="eccnBody"' in page
+    assert '$("#eccnBody").hidden = true;' in js and '$("#eccnBody").hidden = false;' in js
+
+
+def test_text_fields_have_a_length_limit():
+    """Names, codes and notes beyond a sensible length are refused with a 422 instead of stored."""
+    long_name, long_text = "X" * 201, "X" * 5001
+    assert client.put("/api/manufacturers/murata", json={"name": long_name}).status_code == 422
+    assert client.put("/api/manufacturers/murata", json={"notes": long_text}).status_code == 422
+    assert client.put("/api/exemptions/7(a)", json={"notes": long_text}).status_code == 422
+    assert client.put("/api/eccn/EAR99", json={"notes": long_text}).status_code == 422
+    assert client.put("/api/eccn/EAR99", json={"title": long_name}).status_code == 422
+    assert client.post("/api/components", json={"mpn": long_name}).status_code == 422
+    assert client.post("/api/components", json={"mpn": "LONG-1", "description": long_text}).status_code == 422
+    # The limit is also enforced where records are prepared (imports)
+    with pytest.raises(db.ValidationError):
+        db.prepare({"mpn": "LONG-2", "source": long_name})
+    # Text within the limits is still accepted
+    assert client.put("/api/manufacturers/murata", json={"name": "Murata", "notes": "X" * 5000}).status_code == 200
+    assert client.post("/api/components", json={"mpn": "LONG-OK", "description": "X" * 5000}).status_code == 201

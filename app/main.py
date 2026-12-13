@@ -15,14 +15,14 @@ import sqlite3
 import time
 import unicodedata
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import (
     alternates,
@@ -277,19 +277,24 @@ def check_additions(conn, user: dict | None, count: int) -> None:
     editors.record_additions(conn, user, count)
 
 
+Short = Annotated[str, Field(max_length=db.MAX_SHORT)]  # names, codes
+ListText = Annotated[str, Field(max_length=db.MAX_LIST)]  # lists of codes
+LongText = Annotated[str, Field(max_length=db.MAX_LONG)]  # descriptions, notes
+
+
 class ComponentIn(BaseModel):
-    mpn: str
-    manufacturer: str = ""
-    description: str = ""
-    rohs2: str = "unknown"
-    rohs3: str = "unknown"
-    reach: str = "unknown"
-    rohs_exemptions: str = ""
-    svhc_list: str = ""
-    eccn: str = ""
-    country_of_origin: str = ""
-    source: str = ""
-    last_checked: str = ""
+    mpn: Short
+    manufacturer: Short = ""
+    description: LongText = ""
+    rohs2: Short = "unknown"
+    rohs3: Short = "unknown"
+    reach: Short = "unknown"
+    rohs_exemptions: ListText = ""
+    svhc_list: ListText = ""
+    eccn: Short = ""
+    country_of_origin: Short = ""
+    source: Short = ""
+    last_checked: Short = ""
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -1065,10 +1070,10 @@ def extract_datasheet(
 # Key = normalised manufacturer name; "_" stands for components without a manufacturer.
 
 class ManufacturerIn(BaseModel):
-    name: str = ""
-    website: str = ""
-    country: str = ""
-    notes: str = ""
+    name: Short = ""
+    website: Short = ""
+    country: Short = ""
+    notes: LongText = ""
 
 
 def _mfr_key(key: str) -> str:
@@ -1110,7 +1115,7 @@ def update_manufacturer(key: str, body: ManufacturerIn, conn=Depends(get_conn)):
 # ---------------------------------------------------------------- RoHS exemptions
 
 class ExemptionNotesIn(BaseModel):
-    notes: str = ""
+    notes: LongText = ""
 
 
 @app.get("/api/exemptions", summary="RoHS exemptions used by the database components")
@@ -1136,8 +1141,8 @@ def update_exemption(code: str, body: ExemptionNotesIn, conn=Depends(get_conn)):
 # ---------------------------------------------------------------- ECCN codes
 
 class EccnIn(BaseModel):
-    title: str = ""
-    notes: str = ""
+    title: Short = ""
+    notes: LongText = ""
 
 
 @app.get("/api/eccn", summary="ECCN codes in the database, with their explanation")
