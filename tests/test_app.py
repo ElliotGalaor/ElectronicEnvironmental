@@ -2336,3 +2336,13 @@ def test_text_fields_have_a_length_limit():
     # Text within the limits is still accepted
     assert client.put("/api/manufacturers/murata", json={"name": "Murata", "notes": "X" * 5000}).status_code == 200
     assert client.post("/api/components", json={"mpn": "LONG-OK", "description": "X" * 5000}).status_code == 201
+
+
+def test_second_datasheet_replaces_the_proposal_of_the_first():
+    """The form gets back its earlier values before a new datasheet is applied (no mix of two files)."""
+    js = client.get("/static/app.js").text
+    assert "let beforeExtraction = {};" in js
+    assert "beforeExtraction = {};\n  $(\"#mpnList\")" in js  # reset when the dialog opens
+    restore = "if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];"
+    remember = "if (!(el.name in beforeExtraction)) beforeExtraction[el.name] = el.value;"
+    assert js.index(restore) < js.index(remember) < js.index("el.value = v;")

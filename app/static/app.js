@@ -900,6 +900,7 @@ mfrForm.addEventListener("submit", async (ev) => {
 /* ------------------------------------------------------------------ component dialog */
 const dlg = $("#dlg"), form = $("#compForm");
 let editingId = null;
+let beforeExtraction = {};  // values the form had before a datasheet proposal replaced them
 
 function openDialog(comp, preset = {}) {
   if (!ensureEditor(() => openDialog(comp, preset))) return false;
@@ -911,6 +912,7 @@ function openDialog(comp, preset = {}) {
   $("#btnDelete").hidden = !comp || !(!authConfig || authConfig.open_editing || state.user?.is_admin);
   $("#dlgError").hidden = true;
   $("#pdfStatus").hidden = true;
+  beforeExtraction = {};
   $("#mpnList").innerHTML = $("#mfrOptions").innerHTML = "";
   $$(".formgrid .filled").forEach((l) => l.classList.remove("filled"));
   dlg.showModal();
@@ -949,12 +951,15 @@ async function extractPdf(file) {
 
 function applyExtraction(r, fname) {
   const f = r.fields;
+  // A new datasheet replaces the proposal of the previous one: put back what the form held before it
+  for (const el of form.elements) if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];
   $$(".formgrid .filled").forEach((l) => l.classList.remove("filled"));
   for (const el of form.elements) {
     if (!el.name || !(el.name in f)) continue;
     const v = f[el.name];
     // Only replace a field when the datasheet provides a value (an "unknown" status overwrites nothing)
     if (v && !(el.tagName === "SELECT" && v === "unknown" && el.value !== "unknown")) {
+      if (!(el.name in beforeExtraction)) beforeExtraction[el.name] = el.value;
       el.value = v;
       if (v !== "unknown") el.closest("label").classList.add("filled");
     }
