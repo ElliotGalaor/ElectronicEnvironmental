@@ -183,6 +183,8 @@ def list_all(conn: sqlite3.Connection) -> list[dict]:
 
 def get(conn: sqlite3.Connection, code: str) -> dict:
     code = db.normalize_eccn(code)
+    if not code:
+        raise db.ValidationError("Missing ECCN code")
     d = describe(code)
     rows = conn.execute("SELECT * FROM components WHERE eccn = ? ORDER BY manufacturer, mpn", (code,)).fetchall()
     # Variants: 5A992 groups 5A992.c, etc.
