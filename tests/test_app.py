@@ -2295,6 +2295,12 @@ def test_empty_search_on_lists_is_not_reported_as_an_empty_database():
     assert 'matches "${esc(q)}"' in js  # the search text is escaped
 
 
+def test_not_found_eccn_page_hides_its_empty_parts():
+    js, page = client.get("/static/app.js").text, client.get("/").text
+    assert 'id="eccnBody"' in page
+    assert '$("#eccnBody").hidden = true;' in js and '$("#eccnBody").hidden = false;' in js
+
+
 def test_text_fields_have_a_length_limit():
     """Names, codes and notes beyond a sensible length are refused with a 422 instead of stored."""
     long_name, long_text = "X" * 201, "X" * 5001
