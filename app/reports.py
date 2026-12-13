@@ -159,6 +159,18 @@ def report_xlsx(report: dict) -> bytes:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
+    limit = 32_767
+    marker = "… [truncated]"
+    truncated = 0
+
+    def cell_value(value):
+        # Check the assembled cell, including joined notes, before openpyxl clips it.
+        nonlocal truncated
+        if isinstance(value, str) and len(value) > limit:
+            truncated += 1
+            return value[:limit - len(marker)] + marker
+        return value
+
     report = _xlsx_clean(report)
     wb = Workbook()
     ws = wb.active
@@ -167,7 +179,7 @@ def report_xlsx(report: dict) -> bytes:
     bold = Font(bold=True)
     ws.append(["Environmental compliance report"])
     ws["A1"].font = Font(bold=True, size=14)
-    ws.append(["BOM file", report.get("filename", "")])
+    ws.append(["BOM file", cell_value(report.get("filename", ""))])
     ws.append(["Analysed on", report["analyzed_at"]])
     ws.append(["Components in database", report["database_size"]])
     ws.append([])
@@ -181,7 +193,7 @@ def report_xlsx(report: dict) -> bytes:
     expiring = s.get("exemptions_expiring") or {}
     if expiring.get("lines"):
         ws.append(["Lines with a RoHS exemption expiring within a year", expiring["lines"]])
-        ws.append(["Exemptions expiring within a year", ", ".join(expiring["codes"])])
+        ws.append(["Exemptions expiring within a year", cell_value(", ".join(expiring["codes"]))])
     ex = s.get("export", {})
     if ex:
         ws.append([])
@@ -192,7 +204,7 @@ def report_xlsx(report: dict) -> bytes:
         ws.append(["ECCN unknown", ex["eccn_unknown"]])
         ws.append(["Country of origin unknown", ex["country_unknown"]])
         if ex["countries"]:
-            ws.append(["Countries of origin", ", ".join(f"{_country(c)}: {n}" for c, n in ex["countries"].items())])
+            ws.append(["Countries of origin", cell_value(", ".join(f"{_country(c)}: {n}" for c, n in ex["countries"].items()))])
     ws.append([])
     ws.append(["Regulation", "BOM verdict", "Compliant", "Exemption", "SVHC", "Non-compliant", "Needs review"])
     for c in ws[ws.max_row]:
@@ -226,7 +238,7 @@ def report_xlsx(report: dict) -> bytes:
     status_cols = {i + 1: norm_by_title[name] for i, (name, _) in enumerate(columns) if name in norm_by_title}
     date_cols = [i + 1 for i, (name, _) in enumerate(columns) if name == "Last checked"]
     for line in report["lines"]:
-        wd.append([f(line) for _, f in columns])
+        wd.append([cell_value(f(line)) for _, f in columns])
         for col, key in status_cols.items():
             wd.cell(wd.max_row, col).fill = PatternFill("solid", fgColor=FILLS.get(line[key], "FFFFFF"))
         for col in date_cols:
@@ -238,6 +250,10 @@ def report_xlsx(report: dict) -> bytes:
     for row in wd.iter_rows(min_row=2):
         for c in row:
             c.alignment = Alignment(vertical="top", wrap_text=True)
+
+    if truncated:
+        ws.append(["Truncated cells", truncated])
+        ws.append([f"Cells ending in {marker} exceeded the Excel limit of 32,767 characters. See CSV for full BOM text."])
 
     out = io.BytesIO()
     _text_cells(wb)

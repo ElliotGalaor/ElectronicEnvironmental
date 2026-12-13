@@ -2287,6 +2287,25 @@ def test_not_found_pages_hide_their_empty_parts():
     assert '$("#mfrBody").hidden = true;' in js and '$("#svhcBody").hidden = true;' in js
 
 
+@pytest.mark.parametrize("length", [32767, 40000])
+def test_excel_report_marks_truncated_descriptions(length):
+    import openpyxl
+
+    description = "d" * length
+    bom = f"Designator,Quantity,MPN,Manufacturer,Description\nR1,1,GRM188R71H104KA93D,Murata,{description}\n"
+    files = {"file": ("big.csv", bom.encode())}
+    response = client.post("/api/analyze?format=xlsx", files=files)
+    assert response.status_code == 200
+    workbook = openpyxl.load_workbook(io.BytesIO(response.content))
+    details = list(workbook["Detail"].values)
+    marker = "… [truncated]"
+    expected = description if length <= 32767 else description[:32767 - len(marker)] + marker
+    assert expected in details[1]
+    summary = [row[0] for row in workbook["Summary"].values]
+    assert ("Truncated cells" in summary) == (length > 32767)
+    assert description in client.post("/api/analyze?format=csv", files=files).text
+
+
 def test_empty_search_on_lists_is_not_reported_as_an_empty_database():
     js = client.get("/static/app.js").text
     assert "function noMatchRow(" in js
