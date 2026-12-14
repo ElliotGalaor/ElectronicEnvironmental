@@ -1362,6 +1362,15 @@ def test_distributor_status_wording_is_understood():
         db.clean_status("Pb-free", rohs, "rohs3")
 
 
+def test_status_text_meaning_not_known_is_unknown():
+    for raw in ("no information", "not known", "not specified", "Not yet assessed", "No info provided",
+                "Not declared", "unconfirmed", "incomplete"):
+        assert db.clean_status(raw, db.ROHS_STATUSES, "rohs3") == "unknown", raw
+        assert db.clean_status(raw, db.REACH_STATUSES, "reach") == "unknown", raw
+    assert db.clean_status("Not RoHS compliant, as declared", db.ROHS_STATUSES, "rohs3") == "non_compliant"
+    assert db.clean_status("Declared compliant", db.ROHS_STATUSES, "rohs3") == "compliant"
+
+
 def test_xlsb_bom_with_long_headers():
     data = (ROOT / "tests" / "data" / "bom_long_headers.xlsb").read_bytes()
     r = client.post("/api/analyze", files={"file": ("bom.xlsb", data)})
