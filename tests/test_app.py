@@ -503,6 +503,13 @@ def test_invalid_replacement():
 from app import eccn as eccn_mod  # noqa: E402
 
 
+def test_eccn_blank_code_is_rejected():
+    for blank in ("%20", "%20%20"):
+        r = client.get("/api/eccn/" + blank)
+        assert r.status_code == 422, blank
+    assert client.get("/api/eccn/EAR99").status_code == 200
+
+
 def test_eccn_breakdown():
     d = eccn_mod.describe("5A992.c")
     labels = {p["label"]: p for p in d["parts"]}
