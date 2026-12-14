@@ -503,6 +503,13 @@ def test_invalid_replacement():
 from app import eccn as eccn_mod  # noqa: E402
 
 
+def test_eccn_blank_code_is_rejected():
+    for blank in ("%20", "%20%20"):
+        r = client.get("/api/eccn/" + blank)
+        assert r.status_code == 422, blank
+    assert client.get("/api/eccn/EAR99").status_code == 200
+
+
 def test_eccn_breakdown():
     d = eccn_mod.describe("5A992.c")
     labels = {p["label"]: p for p in d["parts"]}
@@ -2346,3 +2353,15 @@ def test_second_datasheet_replaces_the_proposal_of_the_first():
     restore = "if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];"
     remember = "if (!(el.name in beforeExtraction)) beforeExtraction[el.name] = el.value;"
     assert js.index(restore) < js.index(remember) < js.index("el.value = v;")
+
+
+def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_list):
+    from app import svhc
+    svhc._patterns.cache_clear()
+    ids = lambda t: [x["id"] for x in svhc.match_text(t)]  # noqa: E731
+    for text in ("Lead free", "DEHP free", "No SVHC (no DEHP, no lead)", "without lead", "free of lead",
+                 "no cadmium or lead", "Lead not present"):
+        assert ids(text) == [], text
+    assert ids("No SVHC. Lead 0.2 %") == ["lead"]
+    assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
+    assert ids("no lead (CAS 7439-92-1)") == ["lead"]
