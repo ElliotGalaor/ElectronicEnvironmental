@@ -573,6 +573,18 @@ def test_register_login_logout():
     assert "httponly" in cookie and "samesite=lax" in cookie
 
 
+def test_lone_surrogate_in_sign_up_is_refused_not_a_500():
+    c = TestClient(app, raise_server_exceptions=False)
+    head = {"content-type": "application/json"}
+    r = c.post("/api/auth/register", content='{"email":"a@example.test","password":"\\ud800xxxxxxxx"}', headers=head)
+    assert r.status_code == 422 and "password" in r.json()["detail"]
+    r = c.post("/api/auth/register", content='{"email":"\\ud800@example.test","password":"xxxxxxxxxx"}', headers=head)
+    assert r.status_code == 422
+    with db.session() as conn:
+        with pytest.raises(db.ValidationError):
+            auth_mod._set_password_hash(conn, 1, "\ud800xxxxxxxx")
+
+
 def test_invalid_registration():
     c, email = new_client_with_account()
     assert TestClient(app).post("/api/auth/register", json={"email": email, "password": "password123"}).status_code == 409
