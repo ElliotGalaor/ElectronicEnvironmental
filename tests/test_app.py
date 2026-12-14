@@ -2359,7 +2359,7 @@ def test_text_fields_have_a_length_limit():
 
 def test_second_datasheet_replaces_the_proposal_of_the_first():
     """The form gets back its earlier values before a new datasheet is applied (no mix of two files)."""
-    js = client.get("/static/app.js").text
+    js = client.get("/static/app.js").text.replace("\r\n", "\n")
     assert "let beforeExtraction = {};" in js
     assert "beforeExtraction = {};\n  $(\"#mpnList\")" in js  # reset when the dialog opens
     restore = "if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];"
