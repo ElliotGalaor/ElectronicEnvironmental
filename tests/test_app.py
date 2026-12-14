@@ -2345,6 +2345,16 @@ def test_text_fields_have_a_length_limit():
     assert client.post("/api/components", json={"mpn": "LONG-OK", "description": "X" * 5000}).status_code == 201
 
 
+def test_second_datasheet_replaces_the_proposal_of_the_first():
+    """The form gets back its earlier values before a new datasheet is applied (no mix of two files)."""
+    js = client.get("/static/app.js").text
+    assert "let beforeExtraction = {};" in js
+    assert "beforeExtraction = {};\n  $(\"#mpnList\")" in js  # reset when the dialog opens
+    restore = "if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];"
+    remember = "if (!(el.name in beforeExtraction)) beforeExtraction[el.name] = el.value;"
+    assert js.index(restore) < js.index(remember) < js.index("el.value = v;")
+
+
 def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_list):
     from app import svhc
     svhc._patterns.cache_clear()
