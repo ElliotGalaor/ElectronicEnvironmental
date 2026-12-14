@@ -573,6 +573,18 @@ def test_register_login_logout():
     assert "httponly" in cookie and "samesite=lax" in cookie
 
 
+def test_lone_surrogate_in_sign_up_is_refused_not_a_500():
+    c = TestClient(app, raise_server_exceptions=False)
+    head = {"content-type": "application/json"}
+    r = c.post("/api/auth/register", content='{"email":"a@example.test","password":"\\ud800xxxxxxxx"}', headers=head)
+    assert r.status_code == 422 and "password" in r.json()["detail"]
+    r = c.post("/api/auth/register", content='{"email":"\\ud800@example.test","password":"xxxxxxxxxx"}', headers=head)
+    assert r.status_code == 422
+    with db.session() as conn:
+        with pytest.raises(db.ValidationError):
+            auth_mod._set_password_hash(conn, 1, "\ud800xxxxxxxx")
+
+
 def test_invalid_registration():
     c, email = new_client_with_account()
     assert TestClient(app).post("/api/auth/register", json={"email": email, "password": "password123"}).status_code == 409
@@ -2343,6 +2355,16 @@ def test_text_fields_have_a_length_limit():
     # Text within the limits is still accepted
     assert client.put("/api/manufacturers/murata", json={"name": "Murata", "notes": "X" * 5000}).status_code == 200
     assert client.post("/api/components", json={"mpn": "LONG-OK", "description": "X" * 5000}).status_code == 201
+
+
+def test_second_datasheet_replaces_the_proposal_of_the_first():
+    """The form gets back its earlier values before a new datasheet is applied (no mix of two files)."""
+    js = client.get("/static/app.js").text
+    assert "let beforeExtraction = {};" in js
+    assert "beforeExtraction = {};\n  $(\"#mpnList\")" in js  # reset when the dialog opens
+    restore = "if (el.name in beforeExtraction) el.value = beforeExtraction[el.name];"
+    remember = "if (!(el.name in beforeExtraction)) beforeExtraction[el.name] = el.value;"
+    assert js.index(restore) < js.index(remember) < js.index("el.value = v;")
 
 
 def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_list):
