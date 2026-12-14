@@ -56,11 +56,28 @@ def _patterns() -> list[tuple[dict, re.Pattern]]:
     return out
 
 
+_NEG_BEFORE = re.compile(r"(?i)(?<![\w-])(?:no|non|without|free\s+(?:of|from))[\s-]+(?:\w+[\s,/&-]+(?:and|or)?\s*)?$")
+_NEG_AFTER = re.compile(r"(?i)^\s*(?:free(?![\w-])|(?:is\s+|are\s+)?(?:not\s+present|absent))")
+
+
+def _absent(text: str, m: re.Match) -> bool:
+    """True when the text says the substance is absent ("no lead", "DEHP free", "without cadmium")."""
+    start = m.start()
+    before = text[max(0, start - 30):start]
+    # only the nearest words count: "no DEHP, no lead", but not "no SVHC. Lead 0.2 %"
+    return bool(_NEG_BEFORE.search(before.split(".")[-1].split(";")[-1])) or bool(_NEG_AFTER.match(text[m.end():m.end() + 20]))
+
+
+def _mentions(pattern: re.Pattern, text: str) -> bool:
+    """A CAS number always counts; a name or an abbreviation counts unless the text says the substance is absent."""
+    return any(re.fullmatch(r"[\d-]+", m.group(0)) or not _absent(text, m) for m in pattern.finditer(text))
+
+
 def match_text(text: str) -> list[dict]:
     """Candidate List substances mentioned in a free text (the SVHC list of a component)."""
     if not text:
         return []
-    return [s for s, pattern in _patterns() if pattern.search(text)]
+    return [s for s, pattern in _patterns() if _mentions(pattern, text)]
 
 
 def info() -> dict:
