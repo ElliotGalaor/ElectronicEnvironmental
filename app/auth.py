@@ -64,10 +64,20 @@ def _public(row: sqlite3.Row) -> dict:
             "created_at": row["created_at"], "edit_access": row["edit_access"]}
 
 
+def _check_encodable(value: str | None, what: str) -> None:
+    """A lone UTF-16 surrogate cannot be written as UTF-8: refuse it instead of failing later."""
+    try:
+        (value or "").encode("utf-8")
+    except UnicodeEncodeError:
+        raise db.ValidationError(f"Invalid characters in the {what}") from None
+
+
 def _check_fields(email: str, password: str) -> str:
+    _check_encodable(email, "e-mail address")
     email = normalize_email(email)
     if not _EMAIL_RE.match(email):
         raise db.ValidationError("Invalid e-mail address")
+    _check_encodable(password, "password")
     if len(password or "") < MIN_PASSWORD:
         raise db.ValidationError(f"The password must be at least {MIN_PASSWORD} characters long")
     return email
@@ -191,6 +201,7 @@ def create_password_reset(conn: sqlite3.Connection, email: str) -> str | None:
 
 
 def _set_password_hash(conn: sqlite3.Connection, user_id: int, password: str) -> None:
+    _check_encodable(password, "password")
     if len(password or "") < MIN_PASSWORD:
         raise db.ValidationError(f"The password must be at least {MIN_PASSWORD} characters long")
     conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), user_id))
