@@ -2355,3 +2355,15 @@ def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_l
     assert ids("No SVHC. Lead 0.2 %") == ["lead"]
     assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
     assert ids("no lead (CAS 7439-92-1)") == ["lead"]
+
+
+def test_analysis_filters_are_announced_to_screen_readers():
+    """The line filter chips say which one is selected and the line count is a status region (#108)."""
+    page = client.get("/").text
+    chips = re.findall(r'<button class="chip[^"]*" data-filter="(\w+)"([^>]*)>', page)
+    assert len(chips) == 6
+    for name, attrs in chips:
+        assert f'aria-pressed="{"true" if name == "all" else "false"}"' in attrs
+    assert re.search(r'id="lineCount" role="status"', page)
+    js = client.get("/static/app.js").text
+    assert 'setAttribute("aria-pressed"' in js and "markFilterChips(c.dataset.filter)" in js

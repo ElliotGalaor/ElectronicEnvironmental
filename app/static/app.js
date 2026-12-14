@@ -299,11 +299,17 @@ keyboardOpens(drop, $("#bomFile"));
 
 // Line table filters: reset for every new BOM (a filter left over from a previous BOM,
 // or filled in automatically by the browser, would hide every line).
+function markFilterChips(active) {
+  $$("#filters .chip[data-filter]").forEach((x) => {
+    x.classList.toggle("active", x.dataset.filter === active);
+    x.setAttribute("aria-pressed", x.dataset.filter === active);
+  });
+}
 function resetLineFilters() {
   $("#lineSearch").value = "";
   state.filter = "all";
   state.chartFilter = null; // {norm, status}: slice of a chart clicked
-  $$("#filters .chip[data-filter]").forEach((x) => x.classList.toggle("active", x.dataset.filter === "all"));
+  markFilterChips("all");
   markChartFilter();
 }
 
@@ -585,7 +591,7 @@ function setChartFilter(f) {
   state.chartFilter = f;
   if (f) { // replaces the filter chips, which apply to all regulations at once
     state.filter = "all";
-    $$("#filters .chip[data-filter]").forEach((x) => x.classList.toggle("active", x.dataset.filter === "all"));
+    markFilterChips("all");
   }
   markChartFilter();
   renderLines();
@@ -614,7 +620,7 @@ $("#chartFilterChip").addEventListener("click", () => setChartFilter(null));
 $$("#filters .chip[data-filter]").forEach((c) => c.addEventListener("click", () => {
   state.filter = c.dataset.filter;
   state.chartFilter = null;
-  $$("#filters .chip[data-filter]").forEach((x) => x.classList.toggle("active", x === c));
+  markFilterChips(c.dataset.filter);
   markChartFilter();
   renderLines();
 }));
