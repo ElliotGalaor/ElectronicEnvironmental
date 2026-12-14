@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=46">
+<link rel="stylesheet" href="/static/style.css?v=47">
 </head>
 <body>
 <header class="top">
@@ -206,15 +206,15 @@
 
       <div class="toolbar">
         <div class="filters" id="filters">
-          <button class="chip active" data-filter="all">All</button>
-          <button class="chip" data-filter="issues">Issues</button>
-          <button class="chip" data-filter="ko">Non-compliant</button>
-          <button class="chip" data-filter="check">Needs review</button>
-          <button class="chip" data-filter="svhc">SVHC / exemptions</button>
-          <button class="chip" data-filter="eccn">Controlled ECCN</button>
+          <button class="chip active" data-filter="all" aria-pressed="true">All</button>
+          <button class="chip" data-filter="issues" aria-pressed="false">Issues</button>
+          <button class="chip" data-filter="ko" aria-pressed="false">Non-compliant</button>
+          <button class="chip" data-filter="check" aria-pressed="false">Needs review</button>
+          <button class="chip" data-filter="svhc" aria-pressed="false">SVHC / exemptions</button>
+          <button class="chip" data-filter="eccn" aria-pressed="false">Controlled ECCN</button>
           <button class="chip active chartchip" id="chartFilterChip" title="Filter chosen in a chart: click to remove it" hidden></button>
         </div>
-        <div class="left"><input type="search" id="lineSearch" name="filter-lineSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Filter (part number, designator…)"><span class="muted small" id="lineCount"></span></div>
+        <div class="left"><input type="search" id="lineSearch" name="filter-lineSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Filter (part number, designator…)"><span class="muted small" id="lineCount" role="status"></span></div>
       </div>
 
       <div class="tablewrap">
@@ -637,6 +637,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=46"></script>
+<script src="/static/app.js?v=47"></script>
 </body>
 </html>
