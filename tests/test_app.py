@@ -2150,7 +2150,16 @@ def test_results_and_database_tables_become_cards_on_a_phone():
     phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
     assert ".cards-sm thead { display: none; }" in phone and "td[data-label]::before { content: attr(data-label)" in phone
     assert "#lines td:nth-child(8), #lines td:nth-child(9), #lines td:nth-child(10) { order: 3; }" in phone  # statuses first
-    assert js.count("labelCells($(") == 2  # cells labelled with their column after each rendering
+    assert js.count("labelCells($(") == 3  # cells labelled with their column after each rendering
+
+
+def test_bom_history_becomes_cards_on_a_phone():
+    css, js = (client.get(u).text.replace("\r\n", "\n") for u in ("/static/style.css", "/static/app.js"))
+    assert '<table class="grid cards-sm" id="historyTable">' in js
+    assert 'labelCells($("#historyTable"))' in js
+    phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
+    assert "#historyTable.cards-sm { min-width: 0; }" in phone  # beats the 820 px of the desktop table
+    assert "#historyTable td:nth-child(8) { order: 4; grid-column: 1 / -1;" in phone  # Reopen / Delete in view
 
 
 def test_rohs_exemptions_expiring_within_a_year_are_flagged(monkeypatch):

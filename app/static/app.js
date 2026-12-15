@@ -2321,7 +2321,7 @@ async function loadHistory() {
     return;
   }
   $("#historyCount").textContent = items.length ? plural(items.length, "analysis", "analyses") : "";
-  $("#historyList").innerHTML = items.length ? `<div class="tablewrap"><table class="grid" id="historyTable"><thead><tr>
+  $("#historyList").innerHTML = items.length ? `<div class="tablewrap"><table class="grid cards-sm" id="historyTable"><thead><tr>
       <th>File</th><th>Analysed on</th><th>Overall</th><th>RoHS 2</th><th>RoHS 3</th><th>REACH</th><th>Lines</th><th></th>
     </tr></thead><tbody>${items.map((h) => {
       const s = h.summary || {};
@@ -2336,6 +2336,7 @@ async function loadHistory() {
           <button class="btn small" data-hdelete="${h.id}" title="Delete from the history">Delete</button></td></tr>`;
     }).join("")}</tbody></table></div>`
     : `<p class="muted">No BOM analysed yet: drop a file above and it will be saved here.</p>`;
+  if (items.length) labelCells($("#historyTable"));
   state.historyItems = items;
 }
 
