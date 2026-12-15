@@ -494,6 +494,9 @@ def test_modified_bom_export_replaces_the_description():
 def test_invalid_replacement():
     r = client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data={"substitutions": '{"99": 1}'})
     assert r.status_code == 422
+    for bad in ('{"1": 1e999}', '{"2": Infinity}'):  # infinite numbers: 400, not a server error
+        r = client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data={"substitutions": bad})
+        assert r.status_code == 400
     r = client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data={"substitutions": "not json"})
     assert r.status_code == 400
 
