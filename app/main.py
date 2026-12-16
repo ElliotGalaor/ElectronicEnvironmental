@@ -440,7 +440,7 @@ async def analyze_bom(
     overrides = _parse_mapping(mapping)
     try:
         subs = {int(k): int(v) for k, v in (json.loads(substitutions) if substitutions else {}).items()}
-    except (ValueError, TypeError, AttributeError):
+    except (ValueError, TypeError, AttributeError, OverflowError):
         raise HTTPException(400, "substitutions parameter: invalid JSON") from None
     try:
         manual = parse_classifications(json.loads(classifications)) if classifications else {}
