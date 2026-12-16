@@ -2131,6 +2131,12 @@ def test_text_contrast_of_both_themes():
     assert "tr.dnp td { opacity" not in css  # not populated lines: muted colour, not a transparency
 
 
+def test_detail_headings_wrap_long_names():
+    css = client.get("/static/style.css").text
+    assert ".mfrhead h2 { font-size: 22px; margin: 0 0 2px; overflow-wrap: anywhere; }" in css
+    assert ".mfrhead > * { min-width: 0; }" in css
+
+
 def test_page_semantics_for_assistive_technologies():
     import re
     page = client.get("/").text
