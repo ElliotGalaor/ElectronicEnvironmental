@@ -449,7 +449,11 @@ def clean_status(value: str | None, allowed: tuple[str, ...], field: str) -> str
 
 # Words of the longer statuses written by distributors and PLM tools: "Compliant(YES)_", "ROHS3 Compliant",
 # "RoHS Compliant by Exemption", "Not RoHS Compliant", "REACH Unaffected", "Contains SVHC", "SVHC free"...
-_UNKNOWN_WORDS = {"unknown", "inconnu", "undefined", "tbd", "applicable", "available", "pending"}
+_UNKNOWN_WORDS = {"unknown", "inconnu", "undefined", "tbd", "applicable", "available", "pending",
+                  "unconfirmed", "unassessed", "unspecified", "incomplete"}
+# With a negation and no positive word: "No information", "Not known", "Not specified", "Not yet assessed"
+_NOT_KNOWN_WORDS = {"information", "known", "specified", "assessed", "confirmed", "provided", "declared",
+                    "evaluated", "determined"}
 _NEGATIVE_WORDS = {"no", "non", "not", "nok", "noncompliant", "nonconforme", "false", "incompliant"}
 _POSITIVE_WORDS = {"yes", "y", "ok", "oui", "true", "compliant", "compliance", "conforme", "conformite", "unaffected"}
 _NO_SVHC_WORDS = {"no", "non", "not", "free", "without", "sans", "aucune", "none"}
@@ -464,6 +468,8 @@ def _status_from_words(v: str, allowed: tuple[str, ...]) -> str | None:
     present = set(words)
     if present & _UNKNOWN_WORDS:
         return "unknown"  # "Unknown", "Vendor undefined", "Not applicable", "Not available"...
+    if present & _NOT_KNOWN_WORDS and present & _NEGATIVE_WORDS and not present & _POSITIVE_WORDS:
+        return "unknown"
     if "svhc" in allowed and present & _SVHC_WORDS:
         # "Contains SVHC", "SVHC: Yes", "REACH Affected" / "SVHC free", "No SVHC", "SVHC: No"
         return "compliant" if present & _NO_SVHC_WORDS else "svhc"
