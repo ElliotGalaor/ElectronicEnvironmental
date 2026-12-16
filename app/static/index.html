@@ -438,8 +438,8 @@
     <p id="authHint" class="alert" hidden></p>
     <div class="formgrid single" id="authFields">
       <label id="authNameRow" hidden>Name (optional)<input name="name" autocomplete="name" maxlength="80"></label>
-      <label id="authEmailRow">E-mail address<input name="email" type="email" autocomplete="email" required></label>
-      <label id="authPasswordRow"><span id="authPasswordLabel">Password</span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label id="authEmailRow">E-mail address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label id="authPasswordRow"><span id="authPasswordLabel">Password</span><input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="1000"></label>
       <span id="authPwHint" class="muted small" hidden>At least 8 characters.</span>
       <button type="button" class="linkbtn small" id="btnForgot" hidden>Forgot your password?</button>
       <div id="authCaptcha" class="captcha" hidden></div>
