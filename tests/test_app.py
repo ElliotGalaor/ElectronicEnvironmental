@@ -1625,6 +1625,18 @@ def test_excel_report_dates_are_sortable_dd_mm_yyyy():
     assert f";{stored};" in csv_text
 
 
+def test_excel_report_quantity_is_a_number_when_plain_integer():
+    import openpyxl
+    bom = b"MPN;Manufacturer;Qty\nNE555P;Texas Instruments;10\nZZ-NOT-IN-DB;Acme;2 pcs\nLM358;Texas Instruments;1,5\n"
+    xlsx = client.post("/api/analyze?format=xlsx", files={"file": ("b.csv", bom)}).content
+    ws = openpyxl.load_workbook(io.BytesIO(xlsx))["Detail"]
+    col = [c.value for c in ws[1]].index("Qty") + 1
+    assert ws.cell(2, col).value == 10 and isinstance(ws.cell(2, col).value, int)
+    assert ws.cell(3, col).value == "2 pcs" and ws.cell(4, col).value == "1,5"
+    csv_text = client.post("/api/analyze?format=csv", files={"file": ("b.csv", bom)}).content.decode("utf-8-sig")
+    assert ";10;" in csv_text
+
+
 # ------------------------------------------------------------------ status values chosen in the column mapping
 
 VALUES_BOM = "MPN;Manufacturer;RoHS;REACH\nZZ-V-1;Acme;Status A;Free\nZZ-V-2;Acme;status a;Free\nZZ-V-3;Acme;Compliant(YES)_;Contains SVHC\n"
