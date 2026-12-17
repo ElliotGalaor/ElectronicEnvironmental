@@ -674,6 +674,22 @@ def new_email() -> str:
     return f"new-{uuid.uuid4().hex[:8]}@example.com"
 
 
+def test_auth_routes_refuse_oversized_fields():
+    c = TestClient(app)
+    ok = {"email": "a@example.test", "password": "password123"}
+    cases = [
+        ("/api/auth/register", {**ok, "email": "x" * 100000 + "@example.test"}),
+        ("/api/auth/register", {**ok, "password": "a" * 1001}),
+        ("/api/auth/login", {**ok, "email": "x" * 255}),
+        ("/api/auth/login", {**ok, "password": "a" * 1001}),
+        ("/api/auth/confirm", {"token": "t" * 201, "password": "password123"}),
+        ("/api/auth/password-reset/request", {"email": "x" * 255}),
+        ("/api/auth/password-reset", {"token": "t" * 201, "password": "password123"}),
+    ]
+    for url, body in cases:
+        assert c.post(url, json=body).status_code == 422, url
+
+
 def test_signup_settings_default(clean_signup_env):
     cfg = client.get("/api/auth/config").json()
     assert cfg["email_confirmation"] is False and cfg["captcha_site_key"] is None and cfg["edit_requests"] is False
