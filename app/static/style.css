@@ -177,7 +177,7 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 #comps td:nth-child(11) { white-space: nowrap; }  /* last checked */
 #lines { min-width: 1250px; }
 #lines td:nth-child(4) { white-space: nowrap; }
-#lines td.notes { min-width: 280px; }
+#lines td.notes { min-width: 200px; }
 /* Phone: each line of the results and of the database becomes a card, with the part number first and the
    RoHS 2 / RoHS 3 / REACH statuses side by side just below, instead of a table scrolling sideways. */
 @media (max-width: 640px) {

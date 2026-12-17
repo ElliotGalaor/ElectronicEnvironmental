@@ -2426,3 +2426,11 @@ def test_analysis_filters_are_announced_to_screen_readers():
     assert re.search(r'id="lineCount" role="status"', page)
     js = client.get("/static/app.js").text
     assert 'setAttribute("aria-pressed"' in js and "markFilterChips(c.dataset.filter)" in js
+
+
+def test_lines_table_scroll_area_is_keyboard_reachable_and_fits_a_laptop():
+    """The lines table wrapper can be focused and is named, and the notes column is narrow enough for 1366 px (#147)."""
+    page = client.get("/").text
+    assert re.search(r'<div class="tablewrap" tabindex="0" role="region" aria-label="Lines of the BOM">\s*<table class="grid cards-sm" id="lines">', page)
+    css = client.get("/static/style.css").text
+    assert "#lines td.notes { min-width: 200px; }" in css
