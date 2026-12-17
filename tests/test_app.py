@@ -460,6 +460,12 @@ def test_component_id_beyond_64_bits_is_not_found():
     assert client.delete(f"/api/components/{a}/equivalents/{big}").status_code == 204
 
 
+def test_component_list_offset_beyond_64_bits_is_rejected_not_a_server_error():
+    assert client.get("/api/components?offset=99999999999999999999").status_code == 422
+    r = client.get("/api/components?offset=9223372036854775807")
+    assert r.status_code == 200 and r.json()["items"] == []
+
+
 BOM_SWAP = "Designator;Manufacturer;MPN\nU1;Example Corp;DEMO-LEADED-DIP8\nR1;Yageo;RC0603FR-0710KL\n"
 
 
