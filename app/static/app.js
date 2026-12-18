@@ -376,6 +376,17 @@ function hideBusy() {
   $("#result").inert = false;
 }
 
+// A dialog closed by a new analysis: the table is rebuilt, so the button that opened it is gone. Focus goes back to the
+// same line's button (or to the banner / the lines table when that line is filtered out).
+let focusAfter = null;
+function restoreFocus() {
+  if (!focusAfter) return;
+  const { line, fallback } = focusAfter;
+  focusAfter = null;
+  const el = $(`#lines [data-review^="${line}:"]`) || $(`#lines button[data-altline="${line}"]`) || $(fallback) || $("#lines").closest(".tablewrap");
+  if (el) el.focus();
+}
+
 async function runAnalysis(format = "json") {
   if (!state.file) return;
   // No export while a new BOM is being analysed: it would not match the result on screen
@@ -441,6 +452,7 @@ async function runAnalysis(format = "json") {
     if (seq === analysisSeq) {
       if (format === "json") analysisPending = false;
       hideBusy();
+      if (format === "json") restoreFocus(); // the result is no longer inert
     }
   }
 }
@@ -1457,6 +1469,7 @@ $("#altBody").addEventListener("click", async (ev) => {
   if (use && altCtx.line) {
     state.substitutions[altCtx.line.line] = Number(use.dataset.use);
     dlgAlt.close();
+    focusAfter = { line: altCtx.line.line, fallback: "#swapBar" };
     runAnalysis();
     return;
   }
@@ -1537,6 +1550,7 @@ $("#btnClassifyApply").addEventListener("click", () => {
     if (Object.keys(entry).some((k) => k !== "mpn")) state.classifications[n] = entry; else delete state.classifications[n];
   }
   dlgClassify.close();
+  focusAfter = { line: line.line, fallback: "#classifyBar" };
   runAnalysis();
 });
 
