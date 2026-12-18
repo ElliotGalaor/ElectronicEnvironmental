@@ -1401,6 +1401,21 @@ def test_distributor_status_wording_is_understood():
         db.clean_status("Pb-free", rohs, "rohs3")
 
 
+def test_not_exempt_is_not_an_exemption():
+    rohs, reach = db.ROHS_STATUSES, db.REACH_STATUSES
+    for raw in ("Compliant, not exempt", "Compliant, non exempt", "Compliant, not exempted",
+                "Compliant, Exempt: no", "Compliant, Exemption: none"):
+        assert db.clean_status(raw, rohs, "rohs3") == "compliant", raw
+        assert db.clean_status(raw, reach, "reach") == "compliant", raw
+    # "Not exempt" alone says nothing about the compliance: not a status
+    for raw in ("Not exempt", "Exemption: none"):
+        for allowed in (rohs, reach):
+            with pytest.raises(db.ValidationError):
+                db.clean_status(raw, allowed, "status")
+    assert db.clean_status("Compliant with exemption", rohs, "rohs3") == "exemption"
+    assert db.clean_status("Exempt", rohs, "rohs3") == "exemption"
+
+
 def test_status_text_meaning_not_known_is_unknown():
     for raw in ("no information", "not known", "not specified", "Not yet assessed", "No info provided",
                 "Not declared", "unconfirmed", "incomplete"):
