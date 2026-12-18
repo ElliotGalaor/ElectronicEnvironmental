@@ -2458,3 +2458,9 @@ def test_lines_table_scroll_area_is_keyboard_reachable_and_fits_a_laptop():
     assert re.search(r'<div class="tablewrap" tabindex="0" role="region" aria-label="Lines of the BOM">\s*<table class="grid cards-sm" id="lines">', page)
     css = client.get("/static/style.css").text
     assert "#lines td.notes { min-width: 200px; }" in css
+
+
+def test_deleting_a_component_from_its_page_goes_back_to_the_list():
+    js = client.get("/static/app.js").text
+    assert "afterDbChange(true)" in js  # the delete handler asks for the redirect
+    assert 'location.hash = "#database"' in js  # instead of reloading the deleted component's page
