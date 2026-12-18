@@ -22,7 +22,7 @@ from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Query, 
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from . import (
     alternates,
@@ -505,31 +505,47 @@ def _count_line_equivalents(conn, lines: list[dict]) -> None:
 
 # ---------------------------------------------------------------- User accounts
 
+def _max_length(limit: int, what: str):
+    """Refuses a longer text with a 422. Raised as an HTTPException, not a validation error, because that
+    error would echo the value, which fails to encode when it holds a lone surrogate."""
+    def check(value: str) -> str:
+        if len(value) > limit:
+            raise HTTPException(422, f"The {what} is too long (at most {limit} characters)")
+        return value
+    return AfterValidator(check)
+
+
+# 254 characters is the limit of an e-mail address (RFC 5321)
+Email = Annotated[str, _max_length(254, "e-mail address")]
+Password = Annotated[str, _max_length(1000, "password")]
+Token = Annotated[str, _max_length(200, "link token")]
+
+
 class RegisterIn(BaseModel):
-    email: str
-    password: str
+    email: Email
+    password: Password
     name: str = ""
     captcha: str = ""   # Turnstile token, when the captcha is on
 
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: Email
+    password: Password
 
 
 class ConfirmIn(BaseModel):
-    token: str
-    password: str
+    token: Token
+    password: Password
 
 
 class ResetRequestIn(BaseModel):
-    email: str
+    email: Email
     captcha: str = ""   # Turnstile token, when the captcha is on
 
 
 class ResetIn(BaseModel):
-    token: str
-    password: str
+    token: Token
+    password: Password
 
 
 class RateLimit:
@@ -878,7 +894,7 @@ def list_components(
     q: str = Query(default="", max_length=200),
     status: str = Query(default="", description="'issues' to show only non-compliant / unknown components"),
     limit: int = Query(default=50, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=db.MAX_ID),
     conn=Depends(get_conn),
 ):
     items, total = db.search(conn, q, limit, offset, status)

@@ -460,6 +460,12 @@ def test_component_id_beyond_64_bits_is_not_found():
     assert client.delete(f"/api/components/{a}/equivalents/{big}").status_code == 204
 
 
+def test_component_list_offset_beyond_64_bits_is_rejected_not_a_server_error():
+    assert client.get("/api/components?offset=99999999999999999999").status_code == 422
+    r = client.get("/api/components?offset=9223372036854775807")
+    assert r.status_code == 200 and r.json()["items"] == []
+
+
 BOM_SWAP = "Designator;Manufacturer;MPN\nU1;Example Corp;DEMO-LEADED-DIP8\nR1;Yageo;RC0603FR-0710KL\n"
 
 
@@ -672,6 +678,22 @@ def link_token(mail) -> str:
 
 def new_email() -> str:
     return f"new-{uuid.uuid4().hex[:8]}@example.com"
+
+
+def test_auth_routes_refuse_oversized_fields():
+    c = TestClient(app)
+    ok = {"email": "a@example.test", "password": "password123"}
+    cases = [
+        ("/api/auth/register", {**ok, "email": "x" * 100000 + "@example.test"}),
+        ("/api/auth/register", {**ok, "password": "a" * 1001}),
+        ("/api/auth/login", {**ok, "email": "x" * 255}),
+        ("/api/auth/login", {**ok, "password": "a" * 1001}),
+        ("/api/auth/confirm", {"token": "t" * 201, "password": "password123"}),
+        ("/api/auth/password-reset/request", {"email": "x" * 255}),
+        ("/api/auth/password-reset", {"token": "t" * 201, "password": "password123"}),
+    ]
+    for url, body in cases:
+        assert c.post(url, json=body).status_code == 422, url
 
 
 def test_signup_settings_default(clean_signup_env):
@@ -1609,6 +1631,18 @@ def test_excel_report_dates_are_sortable_dd_mm_yyyy():
     assert f";{stored};" in csv_text
 
 
+def test_excel_report_quantity_is_a_number_when_plain_integer():
+    import openpyxl
+    bom = b"MPN;Manufacturer;Qty\nNE555P;Texas Instruments;10\nZZ-NOT-IN-DB;Acme;2 pcs\nLM358;Texas Instruments;1,5\n"
+    xlsx = client.post("/api/analyze?format=xlsx", files={"file": ("b.csv", bom)}).content
+    ws = openpyxl.load_workbook(io.BytesIO(xlsx))["Detail"]
+    col = [c.value for c in ws[1]].index("Qty") + 1
+    assert ws.cell(2, col).value == 10 and isinstance(ws.cell(2, col).value, int)
+    assert ws.cell(3, col).value == "2 pcs" and ws.cell(4, col).value == "1,5"
+    csv_text = client.post("/api/analyze?format=csv", files={"file": ("b.csv", bom)}).content.decode("utf-8-sig")
+    assert ";10;" in csv_text
+
+
 # ------------------------------------------------------------------ status values chosen in the column mapping
 
 VALUES_BOM = "MPN;Manufacturer;RoHS;REACH\nZZ-V-1;Acme;Status A;Free\nZZ-V-2;Acme;status a;Free\nZZ-V-3;Acme;Compliant(YES)_;Contains SVHC\n"
@@ -2131,6 +2165,12 @@ def test_text_contrast_of_both_themes():
     assert "tr.dnp td { opacity" not in css  # not populated lines: muted colour, not a transparency
 
 
+def test_detail_headings_wrap_long_names():
+    css = client.get("/static/style.css").text
+    assert ".mfrhead h2 { font-size: 22px; margin: 0 0 2px; overflow-wrap: anywhere; }" in css
+    assert ".mfrhead > * { min-width: 0; }" in css
+
+
 def test_page_semantics_for_assistive_technologies():
     import re
     page = client.get("/").text
@@ -2416,3 +2456,11 @@ def test_plural_helper_uses_the_plural_for_zero():
     """A count of zero is written in the plural ("0 components"), as English does."""
     js = client.get("/static/app.js").text
     assert 'n === 1 ? word : many' in js and "n > 1 ? many : word" not in js
+
+
+def test_lines_table_scroll_area_is_keyboard_reachable_and_fits_a_laptop():
+    """The lines table wrapper can be focused and is named, and the notes column is narrow enough for 1366 px (#147)."""
+    page = client.get("/").text
+    assert re.search(r'<div class="tablewrap" tabindex="0" role="region" aria-label="Lines of the BOM">\s*<table class="grid cards-sm" id="lines">', page)
+    css = client.get("/static/style.css").text
+    assert "#lines td.notes { min-width: 200px; }" in css

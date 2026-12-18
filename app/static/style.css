@@ -177,7 +177,7 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 #comps td:nth-child(11) { white-space: nowrap; }  /* last checked */
 #lines { min-width: 1250px; }
 #lines td:nth-child(4) { white-space: nowrap; }
-#lines td.notes { min-width: 280px; }
+#lines td.notes { min-width: 200px; }
 /* Phone: each line of the results and of the database becomes a card, with the part number first and the
    RoHS 2 / RoHS 3 / REACH statuses side by side just below, instead of a table scrolling sideways. */
 @media (max-width: 640px) {
@@ -270,7 +270,8 @@ a.mfr-link:hover { color: var(--accent); text-decoration-color: var(--accent); }
 .back { display: inline-block; margin-bottom: 10px; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--accent); }
 .mfrhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.mfrhead h2 { font-size: 22px; margin: 0 0 2px; }
+.mfrhead > * { min-width: 0; }
+.mfrhead h2 { font-size: 22px; margin: 0 0 2px; overflow-wrap: anywhere; }
 .mfrinfo { margin: 14px 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; font-size: 13.5px; }
 .mfrinfo dt { color: var(--muted); }
 .mfrinfo dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

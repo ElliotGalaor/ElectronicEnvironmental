@@ -142,6 +142,12 @@ def _excel_date(cell) -> None:
         cell.number_format = "dd-mm-yyyy"
 
 
+def _excel_int(cell) -> None:
+    """A plain whole-number text (the quantity) becomes a real Excel number; other text is left as is."""
+    if isinstance(cell.value, str) and re.fullmatch(r"[0-9]{1,15}", cell.value):
+        cell.value = int(cell.value)
+
+
 def _xlsx_clean(value):
     """Strip the control characters Excel files cannot hold (tab and line breaks stay), in any nested value."""
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -237,8 +243,11 @@ def report_xlsx(report: dict) -> bytes:
     norm_by_title = {"RoHS 2": "rohs2", "RoHS 3": "rohs3", "REACH": "reach"}
     status_cols = {i + 1: norm_by_title[name] for i, (name, _) in enumerate(columns) if name in norm_by_title}
     date_cols = [i + 1 for i, (name, _) in enumerate(columns) if name == "Last checked"]
+    int_cols = [i + 1 for i, (name, _) in enumerate(columns) if name == "Qty"]
     for line in report["lines"]:
         wd.append([cell_value(f(line)) for _, f in columns])
+        for col in int_cols:
+            _excel_int(wd.cell(wd.max_row, col))
         for col, key in status_cols.items():
             wd.cell(wd.max_row, col).fill = PatternFill("solid", fgColor=FILLS.get(line[key], "FFFFFF"))
         for col in date_cols:

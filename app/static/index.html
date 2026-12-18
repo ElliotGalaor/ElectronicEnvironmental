@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=48">
+<link rel="stylesheet" href="/static/style.css?v=50">
 </head>
 <body>
 <header class="top">
@@ -217,7 +217,7 @@
         <div class="left"><input type="search" id="lineSearch" name="filter-lineSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Filter (part number, designator…)"><span class="muted small" id="lineCount" role="status"></span></div>
       </div>
 
-      <div class="tablewrap">
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Lines of the BOM">
         <table class="grid cards-sm" id="lines">
           <thead><tr>
             <th>Line</th><th>Designators</th><th>Qty</th><th>BOM part number</th><th class="col-ref">Internal ref</th><th>Manufacturer</th>
@@ -438,8 +438,8 @@
     <p id="authHint" class="alert" hidden></p>
     <div class="formgrid single" id="authFields">
       <label id="authNameRow" hidden>Name (optional)<input name="name" autocomplete="name" maxlength="80"></label>
-      <label id="authEmailRow">E-mail address<input name="email" type="email" autocomplete="email" required></label>
-      <label id="authPasswordRow"><span id="authPasswordLabel">Password</span><input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label id="authEmailRow">E-mail address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label id="authPasswordRow"><span id="authPasswordLabel">Password</span><input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="1000"></label>
       <span id="authPwHint" class="muted small" hidden>At least 8 characters.</span>
       <button type="button" class="linkbtn small" id="btnForgot" hidden>Forgot your password?</button>
       <div id="authCaptcha" class="captcha" hidden></div>
@@ -637,6 +637,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=49"></script>
+<script src="/static/app.js?v=50"></script>
 </body>
 </html>
