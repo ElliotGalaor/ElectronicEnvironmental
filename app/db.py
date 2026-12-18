@@ -476,8 +476,16 @@ def _status_from_words(v: str, allowed: tuple[str, ...]) -> str | None:
     # "Compliant by exemption", "Yes with exemption"; but "no exemption" / "without exemption" is not a negation
     # of the compliance
     exempt = [i for i, w in enumerate(words) if w.startswith("exempt")]
-    no_exemption = {i - 1 for i in exempt if i > 0 and words[i - 1] in ("no", "without", "sans", "aucune")}
-    if "exemption" in allowed and any(i - 1 not in no_exemption for i in exempt):
+    # ("not exempt", "non exempt", "Exempt: no", "Exemption: none" say the same)
+    no_exemption, negated = set(), set()
+    for i in exempt:
+        if i > 0 and words[i - 1] in ("no", "without", "sans", "aucune", "not", "non"):
+            no_exemption.add(i - 1)
+            negated.add(i)
+        elif i + 1 < len(words) and words[i + 1] in ("no", "none"):
+            no_exemption.add(i + 1)
+            negated.add(i)
+    if "exemption" in allowed and any(i not in negated for i in exempt):
         return "exemption"
     if any(w in _NEGATIVE_WORDS for i, w in enumerate(words) if i not in no_exemption):
         return "non_compliant" if "non_compliant" in allowed else None
