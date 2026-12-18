@@ -2410,3 +2410,9 @@ def test_analysis_filters_are_announced_to_screen_readers():
     assert re.search(r'id="lineCount" role="status"', page)
     js = client.get("/static/app.js").text
     assert 'setAttribute("aria-pressed"' in js and "markFilterChips(c.dataset.filter)" in js
+
+
+def test_plural_helper_uses_the_plural_for_zero():
+    """A count of zero is written in the plural ("0 components"), as English does."""
+    js = client.get("/static/app.js").text
+    assert 'n === 1 ? word : many' in js and "n > 1 ? many : word" not in js
