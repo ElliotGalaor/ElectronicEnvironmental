@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -82,6 +83,14 @@ SERVER_ERROR = "Server error: the site is not working properly at the moment."
 async def database_unavailable(request: Request, exc: sqlite3.Error):
     log.error("Database error on %s %s", request.method, request.url.path, exc_info=exc)
     return JSONResponse({"detail": DATABASE_DOWN}, status_code=503, headers={"X-Error-Kind": "database"})
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    # FastAPI's own answer echoes the received value ("input"), which cannot be encoded when it holds a lone
+    # surrogate (JSON escape such as \ud800): leave the value out.
+    errors = [{k: v for k, v in e.items() if k not in ("input", "ctx")} for e in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
 
 
 @app.exception_handler(Exception)
