@@ -518,8 +518,15 @@ MAX_SHORT, MAX_LIST, MAX_LONG = 200, 1000, 5000
 FIELD_LIMITS = {"description": MAX_LONG, "rohs_exemptions": MAX_LIST, "svhc_list": MAX_LIST}
 
 
+_BAD_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]")
+
+
 def prepare(data: dict) -> dict:
     """Validate and normalise a component record."""
+    for f in FIELDS:
+        if _BAD_CHARS.search(str(data.get(f) or "")):
+            # a lone surrogate cannot be written as UTF-8; control characters would show up in tables and exports
+            raise ValidationError(f"Invalid characters in {f!r} (control characters are not allowed)")
     mpn = (data.get("mpn") or "").strip()
     if not mpn:
         raise ValidationError("The manufacturer part number (mpn) is required")

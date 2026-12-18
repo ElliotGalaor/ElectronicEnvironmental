@@ -594,6 +594,20 @@ def test_lone_surrogate_in_sign_up_is_refused_not_a_500():
             auth_mod._set_password_hash(conn, 1, "\ud800xxxxxxxx")
 
 
+def test_lone_surrogate_and_control_characters_in_a_component_are_refused():
+    c = TestClient(app, raise_server_exceptions=False)
+    head = {"content-type": "application/json"}
+    for body in ('{"mpn":"\\ud800"}', '{"mpn":"OK-1","description":"a\\ud800b"}'):
+        assert c.post("/api/components", content=body, headers=head).status_code == 422, body
+    r = c.post("/api/components", content='{"mpn":"A\\u0000B"}', headers=head)
+    assert r.status_code == 422 and "Invalid characters" in r.json()["detail"]
+    assert c.post("/api/components", content='{"mpn":"TAB-OK","description":"a\\tb\\nc"}', headers=head).status_code == 201
+    from app.importer import plan_row
+    with db.session() as conn:
+        assert plan_row(conn, {"mpn": "A\x00B"})["action"] == "error"
+        assert plan_row(conn, {"mpn": "A\ud800B"})["action"] == "error"
+
+
 def test_invalid_registration():
     c, email = new_client_with_account()
     assert TestClient(app).post("/api/auth/register", json={"email": email, "password": "password123"}).status_code == 409
