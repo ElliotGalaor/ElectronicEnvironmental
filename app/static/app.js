@@ -1012,12 +1012,18 @@ form.addEventListener("submit", async (ev) => {
 
 $("#btnDelete").addEventListener("click", async () => {
   if (!editingId || !confirm("Permanently delete this component from the database?")) return;
-  try { await api(`/api/components/${editingId}`, { method: "DELETE" }); dlg.close(); afterDbChange(); }
+  try { await api(`/api/components/${editingId}`, { method: "DELETE" }); dlg.close(); afterDbChange(true); }
   catch (e) { $("#dlgError").textContent = e.message; $("#dlgError").hidden = false; }
 });
 
-function afterDbChange() {
+function afterDbChange(deleted = false) {
   loadStats();
+  if (deleted && $("#tab-component").classList.contains("active")) { // its own page is gone: back to the list
+    location.hash = "#database";
+    if (state.user) refreshUser();
+    if (state.report) runAnalysis();
+    return;
+  }
   if (state.user) refreshUser(); // components left for the day
   if ($("#tab-database").classList.contains("active")) loadComponents();
   if ($("#tab-manufacturers").classList.contains("active") || $("#tab-component").classList.contains("active")) route();
