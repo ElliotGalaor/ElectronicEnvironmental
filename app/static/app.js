@@ -30,7 +30,7 @@ const eccnCell = (e) => !e ? "" : e === "EAR99"
   ? `<a class="eccn-link mono" href="${eccnHref(e)}" title="See the definition of EAR99">EAR99</a>`
   : `<a class="eccn-link" href="${eccnHref(e)}" title="Subject to export control: see the scope and the definition"><span class="badge b-eccn">${esc(e)}</span></a>`;
 const badge = (s) => `<span class="badge b-${esc(s)}">${esc(LABELS[s] || s)}</span>`;
-const plural = (n, word, many = word + "s") => `${n} ${n > 1 ? many : word}`;
+const plural = (n, word, many = word + "s") => `${n} ${n === 1 ? word : many}`;
 
 const state = { file: null, report: null, filter: "all", overrides: {}, substitutions: {}, classifications: {}, user: null, historyId: null, historyItems: [], page: 0, pageSize: 50 };
 
@@ -1508,7 +1508,7 @@ function openClassify(lineNo, norm) {
   const sameReason = (r) => !!r && r.toLowerCase() === reason.toLowerCase();
   const same = reason ? state.report.lines.filter((x) => x !== l && x[norm] === "needs_review" && sameReason((x.review || {})[norm])) : [];
   $("#classifySame").hidden = !same.length;
-  $("#classifySameTitle").textContent = `Same status for the ${plural(same.length, "other line")} that need${same.length > 1 ? "" : "s"} review for the same reason`;
+  $("#classifySameTitle").textContent = `Same status for the ${plural(same.length, "other line")} that need${same.length === 1 ? "s" : ""} review for the same reason`;
   $("#classifyAll").checked = true;
   $("#classifySameList").innerHTML = same.map((x) => `<label class="choice"><input type="checkbox" value="${x.line}" checked>
     Line ${x.line} · <span class="mono">${esc(x.bom_mpn || "—")}</span>${x.designator ? ` <span class="muted mono">${esc(x.designator)}</span>` : ""}</label>`).join("");
@@ -1606,7 +1606,7 @@ function renderSvhcList() {
     : `${rows.length} of ${plural(S.substances.length, "substance")}`;
   $("#svhcSource").innerHTML = `Source: <a href="${esc(S.url)}" target="_blank" rel="noopener noreferrer">${esc(S.source)} ↗</a>,
     latest inclusion on ${longDate(S.version)}.` + (S.unmatched_components
-    ? ` ${plural(S.unmatched_components, "database component")} list${S.unmatched_components > 1 ? "" : "s"} an SVHC that could not be linked to the list (no CAS number or English name).` : "");
+    ? ` ${plural(S.unmatched_components, "database component")} list${S.unmatched_components === 1 ? "s" : ""} an SVHC that could not be linked to the list (no CAS number or English name).` : "");
 }
 
 async function openSvhc(id) {

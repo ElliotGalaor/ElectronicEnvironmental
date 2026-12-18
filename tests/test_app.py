@@ -2466,6 +2466,12 @@ def test_analysis_filters_are_announced_to_screen_readers():
     assert 'setAttribute("aria-pressed"' in js and "markFilterChips(c.dataset.filter)" in js
 
 
+def test_plural_helper_uses_the_plural_for_zero():
+    """A count of zero is written in the plural ("0 components"), as English does."""
+    js = client.get("/static/app.js").text
+    assert 'n === 1 ? word : many' in js and "n > 1 ? many : word" not in js
+
+
 def test_lines_table_scroll_area_is_keyboard_reachable_and_fits_a_laptop():
     """The lines table wrapper can be focused and is named, and the notes column is narrow enough for 1366 px (#147)."""
     page = client.get("/").text
