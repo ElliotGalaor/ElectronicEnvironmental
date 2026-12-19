@@ -497,6 +497,15 @@ def test_modified_bom_export_replaces_the_description():
     assert lines[1] == "NE555P;Texas Instruments;Single bipolar timer, DIP-8;CC0603KRX7R9BB104 (Yageo)"
 
 
+def test_modified_bom_keeps_signed_cells_of_the_original():
+    bom = "Ref;MPN;Manufacturer;Qty;Value\nR1;AO3400A;AOS;1;-5V\nR2;LM358DR;TI;2;+3.3V\n"
+    r = client.post("/api/analyze?format=bom", files={"file": ("c.csv", bom.encode())},
+                    data={"substitutions": json.dumps({"2": comp_id("NE555P")})})
+    lines = r.content.decode("utf-8-sig").splitlines()
+    assert lines[1].startswith("R1;NE555P;Texas Instruments;1;-5V;")
+    assert lines[2] == "R2;LM358DR;TI;2;+3.3V;"
+
+
 def test_invalid_replacement():
     r = client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data={"substitutions": '{"99": 1}'})
     assert r.status_code == 422

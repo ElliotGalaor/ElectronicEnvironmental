@@ -311,7 +311,10 @@ notification counter.
 - **Confirmed equivalences**: "Confirm the equivalence" button; they always come first, in both directions.
 - **Replacement in the BOM**: "Use in the BOM" replaces the line and reruns the analysis. Replaced lines are
   highlighted; a banner lets you undo the replacements or **download the modified BOM** (CSV with all the
-  original columns and a "Replaces" column). The Excel/CSV report exports also give the original part number.
+  original columns and a "Replaces" column). The cells of your file come back as they were (`-5V` and `+3.3V`
+  stay as written); only a cell starting with `=` or `@` gets a leading apostrophe so that a spreadsheet does not
+  run it as a formula, and so do the cells the app writes. The Excel/CSV report exports also give the original part
+  number.
 
 Suggestions are leads: check the pinout, the footprint and the detailed characteristics on the datasheet
 before confirming a replacement.
