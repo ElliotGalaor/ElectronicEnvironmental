@@ -338,6 +338,8 @@ def parse_classifications(data: object) -> dict[int, dict[str, str]]:
         raise ValueError("a JSON object is expected")
     out: dict[int, dict[str, str]] = {}
     for line, statuses in data.items():
+        if not (line.isascii() and line.isdigit()):  # int() would also take "١", "1_0" or " 1"
+            raise ValueError(f'"{line}" is not a line number')
         if not isinstance(statuses, dict):
             raise ValueError(f"line {line}: an object is expected")
         for n, status in statuses.items():

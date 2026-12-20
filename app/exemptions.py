@@ -66,6 +66,15 @@ def _status(dates: list[str]) -> dict:
     if not dates:
         return {"kind": "no_date", "label": "No expiry date given", "next": ""}
     future = [d for d in dates if d >= today]
+    past = [d for d in dates if d < today]
+    if future and past:
+        # Dates per category or use (6(b)-I: 11 December 2026 for categories 1-7 and 10, 30 June 2027 for 9 and 11):
+        # the data does not say which date is whose, so the past one must not be hidden behind the next one
+        nxt, last = min(future), max(past)
+        days = (date.fromisoformat(nxt) - date.today()).days
+        return {"kind": "expired", "next": nxt,
+                "label": f"Expired on {_long_date(last)} for some categories or uses, expires on {_long_date(nxt)}"
+                         + (f" (in {days} days)" if days <= 365 else "") + " for the others: see the scope"}
     if future:
         nxt = min(future)
         days = (date.fromisoformat(nxt) - date.today()).days

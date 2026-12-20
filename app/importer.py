@@ -1,6 +1,7 @@
 """Bulk import of the component database from a CSV / XLSX file."""
 
 from . import db
+from .reports import csv_unsafe
 from .tables import (
     TableError,
     apply_overrides,
@@ -79,7 +80,9 @@ def _records(rows: list[list[str]], header_row: int, colmap: dict[str, int], cho
     """File rows converted to records {field: value} (only the fields mapped to a column).
     choices: meaning chosen for the status values of the file (see tables.status_choices)."""
     for n, row in enumerate(rows[header_row + 1:], start=header_row + 2):
-        rec = {f: (row[i].strip() if i < len(row) else "") for f, i in colmap.items()}
+        # The database CSV export protects cells from spreadsheet formulas with a leading apostrophe:
+        # importing that file again gives back the original text
+        rec = {f: (csv_unsafe(row[i].strip()) if i < len(row) else "") for f, i in colmap.items()}
         for f in ("rohs2", "rohs3", "reach"):
             if f in rec and choices:
                 rec[f] = apply_status_choice(rec[f], f, choices)
