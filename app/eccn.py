@@ -135,7 +135,7 @@ def describe(code: str) -> dict:
         "controlled": True,
         "summary": f"{cat_name} — {grp_name.lower()}",
         "explanation": (f"Entry {entry} of category {cat} ({cat_name.lower()}), group {grp} "
-                        f"({grp_name.lower()}), controlled for: {reg_name[0].lower() + reg_name[1:]}."
+                        f"({grp_name.lower()}), controlled for: {reg_name if reg_name[:2].isupper() else reg_name[0].lower() + reg_name[1:]}."
                         + (f" Sub-paragraph {sub.lstrip('.')} designates a specific item of this entry." if sub else "")),
         "control_scope": reg_desc,
         "parts": parts,

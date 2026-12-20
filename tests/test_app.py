@@ -528,6 +528,11 @@ def test_eccn_blank_code_is_rejected():
     assert client.get("/api/eccn/EAR99").status_code == 200
 
 
+def test_eccn_explanation_keeps_us_acronym():
+    assert "controlled for: US unilateral controls (9xx)." in eccn_mod.describe("3A991.a.2")["explanation"]
+    assert "controlled for: national security" in eccn_mod.describe("3A001")["explanation"]
+
+
 def test_eccn_breakdown():
     d = eccn_mod.describe("5A992.c")
     labels = {p["label"]: p for p in d["parts"]}
