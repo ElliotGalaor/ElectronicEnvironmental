@@ -2484,3 +2484,13 @@ def test_deleting_a_component_from_its_page_goes_back_to_the_list():
     js = client.get("/static/app.js").text
     assert "afterDbChange(true)" in js  # the delete handler asks for the redirect
     assert 'location.hash = "#database"' in js  # instead of reloading the deleted component's page
+
+
+def test_focus_returns_to_the_line_after_apply_or_use_in_the_bom():
+    """The table is rebuilt by the new analysis: focus is put back on the line's button, not lost to <body> (#148)."""
+    js = client.get("/static/app.js").text
+    assert "restoreFocus();" in js and "focusAfter = { line: line.line" in js
+    assert "focusAfter = { line: altCtx.line.line" in js
+    page = client.get("/").text
+    assert '<div id="classifyBar" class="swapbar" tabindex="-1" hidden>' in page
+    assert '<div id="swapBar" class="swapbar" tabindex="-1" hidden>' in page

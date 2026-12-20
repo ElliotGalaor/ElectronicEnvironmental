@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=50">
+<link rel="stylesheet" href="/static/style.css?v=51">
 </head>
 <body>
 <header class="top">
@@ -186,14 +186,14 @@
       </div>
 
       <div id="swapDropped" class="alert" role="status" hidden></div>
-      <div id="swapBar" class="swapbar" hidden>
+      <div id="swapBar" class="swapbar" tabindex="-1" hidden>
         <span id="swapCount"></span>
         <span class="spacer"></span>
         <button class="btn" id="btnSwapReset">Undo the replacements</button>
         <button class="btn primary" id="btnSwapExport">Download the modified BOM</button>
       </div>
 
-      <div id="classifyBar" class="swapbar" hidden>
+      <div id="classifyBar" class="swapbar" tabindex="-1" hidden>
         <span id="classifyCount"></span>
         <span class="spacer"></span>
         <button class="btn" id="btnClassifyReset">Undo the statuses given by hand</button>
@@ -637,6 +637,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=50"></script>
+<script src="/static/app.js?v=51"></script>
 </body>
 </html>
