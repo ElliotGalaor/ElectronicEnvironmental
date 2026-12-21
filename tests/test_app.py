@@ -2496,7 +2496,8 @@ def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_l
     svhc._patterns.cache_clear()
     ids = lambda t: [x["id"] for x in svhc.match_text(t)]  # noqa: E731
     for text in ("Lead free", "DEHP free", "No SVHC (no DEHP, no lead)", "without lead", "free of lead",
-                 "no cadmium or lead", "Lead not present"):
+                 "no cadmium or lead", "Lead not present", "Does not contain lead", "Not containing lead",
+                 "absence of lead", "Lead: none", "Lead not detected", "Lead - not present", "Doesn't contain lead"):
         assert ids(text) == [], text
     assert ids("No SVHC. Lead 0.2 %") == ["lead"]
     assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
