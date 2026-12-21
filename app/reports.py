@@ -28,6 +28,13 @@ def csv_safe(value):
     return "'" + value
 
 
+def csv_unsafe(value: str) -> str:
+    """Reverse of csv_safe, for a file exported by this tool and imported again: the apostrophe it added is removed."""
+    if value.startswith("'") and value[1:].startswith(_FORMULA_START):
+        return value[1:]
+    return value
+
+
 def _text_cells(wb) -> None:
     """No formula in the Excel report: strings that openpyxl would store as formulas are stored as text."""
     for ws in wb.worksheets:

@@ -2497,7 +2497,7 @@ def test_analysis_filters_are_announced_to_screen_readers():
     """The line filter chips say which one is selected and the line count is a status region (#108)."""
     page = client.get("/").text
     chips = re.findall(r'<button class="chip[^"]*" data-filter="(\w+)"([^>]*)>', page)
-    assert len(chips) == 6
+    assert len(chips) == 7  # with "Not checked yet" (#92)
     for name, attrs in chips:
         assert f'aria-pressed="{"true" if name == "all" else "false"}"' in attrs
     assert re.search(r'id="lineCount" role="status"', page)
@@ -2533,3 +2533,190 @@ def test_focus_returns_to_the_line_after_apply_or_use_in_the_bom():
     page = client.get("/").text
     assert '<div id="classifyBar" class="swapbar" tabindex="-1" hidden>' in page
     assert '<div id="swapBar" class="swapbar" tabindex="-1" hidden>' in page
+
+
+# ---------------------------------------------------------------- open issues (#90 to #164)
+
+def test_database_csv_export_then_import_gives_back_the_same_text():
+    """The apostrophe the export adds before = + - @ is removed by the import (#162)."""
+    r = client.post("/api/components", json={"mpn": "-X1 TEST", "manufacturer": "Acme", "description": "=1+1"})
+    assert r.status_code == 201, r.text
+    cid = r.json()["id"]
+    exported = client.get("/api/components/export").content
+    assert b"'-X1 TEST;Acme;'=1+1" in exported
+    assert client.delete(f"/api/components/{cid}").status_code == 204
+    r = client.post("/api/components/import", files={"file": ("db.csv", exported)})
+    assert r.status_code == 200 and r.json()["created"] == 1, r.text
+    c = client.get("/api/components", params={"q": "X1 TEST"}).json()["items"][0]
+    assert (c["mpn"], c["description"]) == ("-X1 TEST", "=1+1")
+    from app.reports import csv_unsafe
+    assert csv_unsafe("'=1") == "=1" and csv_unsafe("'abc") == "'abc" and csv_unsafe("'") == "'"
+    client.delete(f"/api/components/{c['id']}")
+
+
+def test_analysis_parameters_are_checked_in_plain_words():
+    """A bad line key or component id gets a 400 in plain words, not a Python message or a silent guess (#160)."""
+    def post(**data):
+        return client.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data=data)
+    r = post(classifications='{"abc": {}}')
+    assert r.status_code == 400 and r.json()["detail"] == 'classifications parameter: "abc" is not a line number'
+    assert post(classifications="{oops").json()["detail"] == "classifications parameter: invalid JSON"
+    for subs in ('{"2": true}', '{"2": 1.5}', '{"2": "1"}'):
+        r = post(substitutions=subs)
+        assert r.status_code == 400 and "must be a whole number" in r.json()["detail"], subs
+    for subs in ('{"\uff11": 1}', '{"1_0": 1}', '{" 1": 1}', '{"abc": 1}'):
+        r = post(substitutions=subs)
+        assert r.status_code == 400 and "is not a line number" in r.json()["detail"], subs
+    assert post(substitutions="[1]").json()["detail"] == "substitutions parameter: a JSON object is expected"
+    assert post(substitutions="{oops").json()["detail"] == "substitutions parameter: invalid JSON"
+    assert post(substitutions='{"2": %d}' % comp_id("NE555P")).status_code == 200
+
+
+def test_sign_up_name_is_checked():
+    """A lone surrogate or a control character in the name is a 422, not a 500; so is a NUL in the address (#150)."""
+    c = TestClient(app, raise_server_exceptions=False)
+    head = {"content-type": "application/json"}
+    for name in ("x\\ud800", "a\\u0000b"):
+        r = c.post("/api/auth/register", headers=head,
+                   content='{"email":"n1@example.test","password":"Zq9!longpassword","name":"%s"}' % name)
+        assert r.status_code == 422 and "name" in r.json()["detail"], name
+    r = c.post("/api/auth/register", json={"email": "n2@example.test", "password": "Zq9!longpassword", "name": "N" * 81})
+    assert r.status_code == 422 and "name" in r.json()["detail"]
+    r = c.post("/api/auth/register", headers=head,
+               content='{"email":"nul\\u0000@example.test","password":"Zq9!longpassword"}')
+    assert r.status_code == 422 and "e-mail" in r.json()["detail"]
+
+
+def test_modified_bom_never_has_two_replaces_columns():
+    """A BOM that already has a "Replaces" column gets "Replaces (2)" for the tool's note (#140)."""
+    bom = "Ref;MPN;Manufacturer;Qty;Replaces\nR1;LM358DR;TI;2;old note\n"
+    r = client.post("/api/analyze?format=bom", files={"file": ("c.csv", bom.encode())},
+                    data={"substitutions": json.dumps({"2": comp_id("AO3400A")})})
+    lines = r.content.decode("utf-8-sig").splitlines()
+    assert lines[0] == "Ref;MPN;Manufacturer;Qty;Replaces;Replaces (2)"
+    assert lines[1] == "R1;AO3400A;AOS;2;old note;LM358DR (TI)"
+
+
+def test_qualified_compliance_is_not_read_as_compliant():
+    """"Partially compliant" and the like need a review; "dérogation" is an exemption (#158)."""
+    for value in ("Partially compliant", "Conditionally compliant", "Compliant with restrictions",
+                  "Conforme sous réserve", "Partial"):
+        assert db.clean_status(value, db.ROHS_STATUSES, "rohs3") == "unknown", value
+        assert db.clean_status(value, db.REACH_STATUSES, "reach") == "unknown", value
+    for value in ("Conforme avec dérogation", "Compliant with derogation", "Compliant with exemption"):
+        assert db.clean_status(value, db.ROHS_STATUSES, "rohs3") == "exemption", value
+    assert db.clean_status("Compliant", db.ROHS_STATUSES, "rohs3") == "compliant"
+    assert db.clean_status("Not RoHS compliant", db.ROHS_STATUSES, "rohs3") == "non_compliant"
+    d = analyze_text("MPN,Manufacturer,RoHS,REACH\nZZ-PART-1,Acme,Partially compliant,Partially compliant\n")
+    assert (d["lines"][0]["rohs3"], d["lines"][0]["reach"]) == ("needs_review", "needs_review")
+
+
+def test_exemption_with_a_past_and_a_future_date_shows_both():
+    """Dates per category: the one already passed is not hidden behind the next one (#145)."""
+    from datetime import date, timedelta
+    past, future = (date.today() - timedelta(days=9)).isoformat(), (date.today() + timedelta(days=200)).isoformat()
+    s = ex_mod._status([past, future])
+    assert s["kind"] == "expired" and s["next"] == future
+    assert s["label"].startswith("Expired on ") and "for some categories" in s["label"] and "(in 200 days)" in s["label"]
+    assert ex_mod._status([future])["kind"] == "expiring_soon"
+    assert ex_mod._status([past])["kind"] == "expired"
+
+
+def test_similar_suggestions_show_the_manufacturer_and_link_to_the_component():
+    """Two suggestions with the same part number can be told apart (#132)."""
+    js = client.get("/static/app.js").text
+    assert "l.suggestions.map((s) => `<span class=\"mono\">${compLink(s)}</span>`" in js
+    assert "(s.manufacturer ? ` (${esc(s.manufacturer)})` : \"\")" in js
+
+
+def test_focus_returns_to_the_first_changed_line_after_undo():
+    """The two Undo buttons disappear with their banner: the focus goes to the first line changed (#164)."""
+    js = client.get("/static/app.js").text
+    assert "focusAfter = { line: firstLine(state.classifications) }" in js
+    assert "focusAfter = { line: firstLine(state.substitutions) }" in js
+    assert "(fallback && $(fallback))" in js
+
+
+def test_skip_link_to_the_main_content():
+    """First Tab stop: a link that moves the focus to <main> without changing the route (#154)."""
+    page = client.get("/").text
+    body = page.split("<body>", 1)[1].lstrip()
+    assert body.startswith('<a class="skip" href="#main">Skip to main content</a>')
+    assert '<main id="main" tabindex="-1">' in page
+    assert '<div class="tablewrap" tabindex="0" role="region" aria-label="Example result table">' in page
+    js, css = client.get("/static/app.js").text, client.get("/static/style.css").text
+    assert '$("a.skip").addEventListener("click"' in js and '$("#main").focus();' in js
+    assert ".skip:focus { left: 8px;" in css
+
+
+def test_component_list_status_filters():
+    """The database list filters by non-compliant, unknown, SVHC / exemption and controlled ECCN (#112)."""
+    def items(status):
+        r = client.get("/api/components", params={"status": status, "limit": 1000})
+        assert r.status_code == 200, r.text
+        return r.json()["items"]
+    norms = ("rohs2", "rohs3", "reach")
+    assert items("ko") and all("non_compliant" in (c[n] for n in norms) for c in items("ko"))
+    assert items("unknown") and all("unknown" in (c[n] for n in norms) for c in items("unknown"))
+    assert items("svhc") and all(c["reach"] == "svhc" or "exemption" in (c["rohs2"], c["rohs3"]) for c in items("svhc"))
+    assert items("eccn") and all(c["eccn"] not in ("", "EAR99") for c in items("eccn"))
+    issues = items("issues")  # unchanged
+    assert issues and all({c[n] for n in norms} & {"non_compliant", "unknown", "svhc"} for c in issues)
+    assert len(items("")) > len(issues)
+    assert client.get("/api/components", params={"status": "nonsense"}).status_code == 422
+    page = client.get("/").text
+    assert '<select id="compFilter">' in page and 'id="onlyIssues"' not in page
+
+
+def test_svhc_list_filters_by_reason_and_date_newest_first():
+    """Reason and inclusion date filters built from the list; newest inclusions first (#111, #95)."""
+    page, js = client.get("/").text, client.get("/static/app.js").text
+    assert '<select id="svhcReason"><option value="">Any reason</option></select>' in page
+    assert '<select id="svhcSince"><option value="">At any time</option></select>' in page
+    assert "function fillSvhcFilters()" in js and "svhcReasons(s).includes(reason)" in js
+    assert '.sort((a, b) => (b.date || "").localeCompare(a.date || "") || collator.compare(a.name, b.name))' in js
+    # ECHA joins several reasons with a quote mark: the list shows them one per line
+    assert "const svhcReasons = (s) => (s.reason || \"\").split('\"')" in js
+
+
+def test_exemption_list_filters_by_validity():
+    """Chips All / Valid / Expiring soon / Expired / No expiry date / Not found, with counts (#94)."""
+    page, js = client.get("/").text, client.get("/static/app.js").text
+    for kind in ("all", "in_force", "expiring_soon", "expired", "no_date", "unknown"):
+        assert f'data-exfilter="{kind}" aria-pressed="' in page, kind
+    assert "exemptFilter = chip.dataset.exfilter;" in js and 'c.setAttribute("aria-pressed", on);' in js
+    kinds = {e["status"]["kind"] for e in client.get("/api/exemptions").json()["exemptions"]}
+    assert kinds <= {"in_force", "expiring_soon", "expired", "no_date", "unknown"}
+
+
+def test_slash_shortcut_to_the_search_box():
+    """"/" focuses the search box of the page shown, Esc clears it (#101)."""
+    page, js = client.get("/").text, client.get("/static/app.js").text
+    for box in ("lineSearch", "q", "exemptSearch", "svhcSearch", "eccnSearch", "mfrSearch"):
+        assert re.search(rf'<input type="search" id="{box}" aria-label="[^"]+" aria-keyshortcuts="/"', page), box
+    assert 'if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented) return;' in js
+    assert 'if ($("dialog[open]")) return;' in js and 'if (ev.key !== "Escape") return;' in js
+
+
+def test_analysis_can_be_printed():
+    """A print button and a print style sheet: light page, no controls, the lines shown (#102)."""
+    page, js, css = client.get("/").text, client.get("/static/app.js").text, client.get("/static/style.css").text
+    assert 'id="btnPrint"' in page and '<p class="printonly" id="printHead"></p>' in page
+    assert '$("#btnPrint").addEventListener("click", () => window.print());' in js
+    assert '"beforeprint"' in js
+    assert "@media print {" in css and "@page { size: A4 landscape;" in css
+    assert "#lines thead { display: table-header-group; }" in css
+
+
+def test_analysis_lines_can_be_sorted_copied_and_ticked():
+    """Sortable headers (#90), copy of the lines shown (#91), lines ticked as checked (#92)."""
+    page, js = client.get("/").text, client.get("/static/app.js").text
+    sorts = re.findall(r'<button type="button" class="sortbtn" data-sort="(\w+)">', page)
+    assert sorts == ["line", "designator", "quantity", "mpn", "ref", "manufacturer", "match", "rohs2", "rohs3", "reach", "eccn"]
+    assert all(f"  {k}: (l) =>" in js for k in ("line", "designator", "quantity", "mpn", "ref", "manufacturer", "match", "eccn"))
+    assert "SORT_KEYS[k] = (l) =>" in js
+    assert '<select id="lineSort">' in page and 'th.setAttribute("aria-sort"' in js
+    assert 'const SEVERITY = ["non_compliant", "needs_review", "svhc", "exemption", "compliant", "dnp"];' in js
+    assert 'id="btnCopyLines"' in page and "navigator.clipboard.writeText" in js and "function sheetText(v)" in js
+    assert 'data-filter="unchecked"' in page and 'const CHECKED_MEMORY = "rrc-checked-lines";' in js
+    assert 'aria-label="Line ${l.line} checked"' in js

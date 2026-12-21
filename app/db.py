@@ -450,7 +450,11 @@ def clean_status(value: str | None, allowed: tuple[str, ...], field: str) -> str
 # Words of the longer statuses written by distributors and PLM tools: "Compliant(YES)_", "ROHS3 Compliant",
 # "RoHS Compliant by Exemption", "Not RoHS Compliant", "REACH Unaffected", "Contains SVHC", "SVHC free"...
 _UNKNOWN_WORDS = {"unknown", "inconnu", "undefined", "tbd", "applicable", "available", "pending",
-                  "unconfirmed", "unassessed", "unspecified", "incomplete"}
+                  "unconfirmed", "unassessed", "unspecified", "incomplete",
+                  # a qualified compliance is no clear answer: "Partially compliant", "Conditionally compliant",
+                  # "Compliant with restrictions", "Conforme sous réserve"
+                  "partial", "partially", "partly", "conditional", "conditionally", "restriction", "restrictions",
+                  "reserve", "reserves"}
 # With a negation and no positive word: "No information", "Not known", "Not specified", "Not yet assessed"
 _NOT_KNOWN_WORDS = {"information", "known", "specified", "assessed", "confirmed", "provided", "declared",
                     "evaluated", "determined"}
@@ -475,7 +479,8 @@ def _status_from_words(v: str, allowed: tuple[str, ...]) -> str | None:
         return "compliant" if present & _NO_SVHC_WORDS else "svhc"
     # "Compliant by exemption", "Yes with exemption"; but "no exemption" / "without exemption" is not a negation
     # of the compliance
-    exempt = [i for i, w in enumerate(words) if w.startswith("exempt")]
+    # ("dérogation" is the French word for a RoHS exemption)
+    exempt = [i for i, w in enumerate(words) if w.startswith(("exempt", "derogation"))]
     # ("not exempt", "non exempt", "Exempt: no", "Exemption: none" say the same)
     no_exemption, negated = set(), set()
     for i in exempt:
@@ -647,6 +652,17 @@ def fold(text: str | None) -> str:
 _MPN_QUERY_RE = re.compile(r"[A-Za-z0-9\s\-/#.,+()]+")
 
 
+# Filters of the component list (the same groups as the filter chips of a BOM analysis)
+SEARCH_STATUSES = {
+    "issues": "(rohs2 IN ('non_compliant','unknown') OR rohs3 IN ('non_compliant','unknown') "
+              "OR reach IN ('non_compliant','unknown','svhc'))",
+    "ko": "(rohs2 = 'non_compliant' OR rohs3 = 'non_compliant' OR reach = 'non_compliant')",
+    "unknown": "(rohs2 = 'unknown' OR rohs3 = 'unknown' OR reach = 'unknown')",
+    "svhc": "(reach = 'svhc' OR rohs2 = 'exemption' OR rohs3 = 'exemption')",
+    "eccn": "(eccn <> '' AND eccn <> 'EAR99')",  # on the Commerce Control List, as eccn_is_controlled
+}
+
+
 def search(conn: sqlite3.Connection, q: str = "", limit: int = 50, offset: int = 0, status: str = "") -> tuple[list[dict], int]:
     where, params = [], []
     q = (q or "").strip()
@@ -660,9 +676,8 @@ def search(conn: sqlite3.Connection, q: str = "", limit: int = 50, offset: int =
             cond.append("mpn_loose LIKE ?")
             params.append(f"%{loose}%")
         where.append(f"({' OR '.join(cond)})")
-    if status == "issues":
-        where.append("(rohs2 IN ('non_compliant','unknown') OR rohs3 IN ('non_compliant','unknown') "
-                     "OR reach IN ('non_compliant','unknown','svhc'))")
+    if status in SEARCH_STATUSES:
+        where.append(SEARCH_STATUSES[status])
     clause = f"WHERE {' AND '.join(where)}" if where else ""
     total = conn.execute(f"SELECT COUNT(*) FROM components {clause}", params).fetchone()[0]
     rows = conn.execute(
