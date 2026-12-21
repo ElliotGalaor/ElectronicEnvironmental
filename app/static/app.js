@@ -1008,6 +1008,7 @@ function renderManufacturers() {
       <td>${s.eccn_controlled ? `<span class="badge b-eccn">${s.eccn_controlled}</span>` : ""}</td>
       <td>${country(m.country)}</td><td>${siteLink(m.website)}</td></tr>`;
   }).join("") || noMatchRow(7, q, "manufacturer", "No manufacturers.");
+  labelCells($("#mfrs"));
 }
 
 let currentMfr = null;
@@ -1826,6 +1827,7 @@ function renderSvhcList() {
       <td class="small">${svhcReasons(s).map(esc).join("<br>")}</td>
       <td>${s.components || `<span class="muted">0</span>`}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No substance found.</td></tr>`;
+  labelCells($("#svhcs"));
   $("#svhcCount").textContent = rows.length === S.substances.length ? plural(rows.length, "substance")
     : `${rows.length} of ${plural(S.substances.length, "substance")}`;
   $("#svhcSource").innerHTML = `Source: <a href="${esc(S.url)}" target="_blank" rel="noopener noreferrer">${esc(S.source)} ↗</a>,
@@ -1984,6 +1986,7 @@ function renderEccnList() {
       <td>${e.components}</td>
       <td class="small">${e.manufacturer_links.map((m) => mfrLink(m.name, m.key)).join(", ")}</td></tr>`).join("")
     || noMatchRow(5, q, "ECCN code", "No ECCN code in the database.");
+  labelCells($("#eccns"));
   const u = ECCNS.unknown_components;
   $("#eccnUnknown").textContent = u ? `${plural(u, "component")} without an ECCN.` : "";
 }
@@ -2110,6 +2113,7 @@ function renderExemptionList() {
     || (exemptFilter !== "all" && found.length
       ? `<tr><td colspan="6" class="muted">No exemption${q ? ` matching "${esc(q)}"` : ""} in "${esc($(`#exemptFilters [data-exfilter="${exemptFilter}"]`).textContent.replace(/ \(\d+\)$/, ""))}".</td></tr>`
       : noMatchRow(6, q, "exemption", "No exemption used by the database components."));
+  labelCells($("#exempts"));
   const up = EXEMPTIONS.upcoming;
   $("#exemptSource").innerHTML = EXEMPTIONS.version
     ? `Official text: Directive 2011/65/EU consolidated as of ${esc(EXEMPTIONS.version)}

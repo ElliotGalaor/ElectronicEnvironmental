@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=52">
+<link rel="stylesheet" href="/static/style.css?v=53">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -294,7 +294,7 @@
         <div class="left"><input type="search" id="exemptSearch" aria-label="Search the exemptions" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-exemptSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search an exemption, a substance, a manufacturer…"></div>
       </div>
       <div class="tablewrap">
-        <table class="grid" id="exempts">
+        <table class="grid cards-sm" id="exempts">
           <thead><tr><th>Exemption</th><th>Official text</th><th>Substances</th><th>Validity</th><th>Components</th><th>Manufacturers</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -339,7 +339,7 @@
       <div class="alert" id="svhcEmpty" hidden>The REACH Candidate List is not loaded on this server yet
         (<code>tools/extract_svhc_candidate_list.py</code>, see the technical guide).</div>
       <div class="tablewrap" id="svhcTableWrap">
-        <table class="grid" id="svhcs">
+        <table class="grid cards-sm" id="svhcs">
           <thead><tr><th>Substance</th><th>EC / CAS</th><th>In the list since</th><th>Reason for inclusion</th><th>Components</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -380,7 +380,7 @@
         <span class="muted small" id="eccnUnknown"></span>
       </div>
       <div class="tablewrap">
-        <table class="grid" id="eccns">
+        <table class="grid cards-sm" id="eccns">
           <thead><tr><th>Code</th><th>Field</th><th>Status</th><th>Components</th><th>Manufacturers</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -418,7 +418,7 @@
         <div class="left"><input type="search" id="mfrSearch" aria-label="Search the manufacturers" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-mfrSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a manufacturer…"></div>
       </div>
       <div class="tablewrap">
-        <table class="grid" id="mfrs">
+        <table class="grid cards-sm" id="mfrs">
           <thead><tr>
             <th>Manufacturer</th><th>Components</th><th>RoHS 3</th><th>REACH</th><th>Controlled ECCN</th><th>Headquarters</th><th>Website</th>
           </tr></thead>
@@ -664,6 +664,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=52"></script>
+<script src="/static/app.js?v=53"></script>
 </body>
 </html>

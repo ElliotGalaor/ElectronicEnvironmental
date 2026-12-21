@@ -2245,7 +2245,17 @@ def test_results_and_database_tables_become_cards_on_a_phone():
     phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
     assert ".cards-sm thead { display: none; }" in phone and "td[data-label]::before { content: attr(data-label)" in phone
     assert "#lines td:nth-child(8), #lines td:nth-child(9), #lines td:nth-child(10) { order: 3; }" in phone  # statuses first
-    assert js.count("labelCells($(") == 3  # cells labelled with their column after each rendering
+    assert js.count("labelCells($(") == 7  # cells labelled with their column after each rendering
+
+
+def test_exemption_svhc_eccn_and_manufacturer_lists_become_cards_on_a_phone():
+    page, css, js = (client.get(u).text.replace("\r\n", "\n") for u in ("/", "/static/style.css", "/static/app.js"))
+    for table in ("exempts", "svhcs", "eccns", "mfrs"):
+        assert f'<table class="grid cards-sm" id="{table}">' in page
+        assert f'labelCells($("#{table}"))' in js  # cells labelled with their column after each rendering
+    phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
+    assert "#exempts.cards-sm, #svhcs.cards-sm, #eccns.cards-sm, #mfrs.cards-sm { min-width: 0; }" in phone  # beats the desktop widths
+    assert "#exempts td:nth-child(4), #exempts td:nth-child(5)" in phone  # validity and counts next to each other
 
 
 def test_bom_history_becomes_cards_on_a_phone():
