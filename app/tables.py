@@ -684,6 +684,14 @@ def modified_bom_csv(data: bytes, filename: str, overrides, mapping: ColumnMappi
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";")
 
+    def note_header(existing: list) -> str:  # a header the BOM does not already use
+        used = {str(h).strip().casefold() for h in existing}
+        name, n = "Replaces", 1
+        while name.casefold() in used:
+            n += 1
+            name = f"Replaces ({n})"
+        return name
+
     changed: set[int] = set()  # columns the app wrote in the current row: they get the full protection
 
     def safe(i: int, v):
@@ -697,14 +705,15 @@ def modified_bom_csv(data: bytes, filename: str, overrides, mapping: ColumnMappi
         writer.writerow([safe(i, v) for i, v in enumerate(cells)])
 
     if mapping.header_row < 0:  # file without a header: add one
-        write((mapping.labels or mapping.headers) + ["Replaces"])
+        labels = mapping.labels or mapping.headers
+        write(labels + [note_header(labels)])
     for idx, row in enumerate(rows, start=1):
         row = list(row) + [""] * (len(mapping.headers) - len(row))
         if idx - 1 < mapping.header_row:
             write(row)
             continue
         if idx - 1 == mapping.header_row:
-            write(row + ["Replaces"])
+            write(row + [note_header(row)])
             continue
         comp = replaced.get(idx)
         note = ""
