@@ -478,6 +478,16 @@ def test_replacement_in_the_bom():
     assert rep["summary"]["rohs3"]["verdict"] != "non_compliant"
 
 
+def test_modified_bom_note_column_name_is_unique():
+    lm = comp_id("LM358DR")
+    bom = "Ref;MPN;Manufacturer;Qty;Replaces\nR1;DEMO-LEADED-DIP8;Example Corp;2;old note\n"
+    r = client.post("/api/analyze?format=bom", files={"file": ("c.csv", bom.encode())},
+                    data={"substitutions": json.dumps({"2": lm})})
+    lines = r.content.decode("utf-8-sig").splitlines()
+    assert lines[0] == "Ref;MPN;Manufacturer;Qty;Replaces;Replaces (2)"
+    assert lines[1].startswith("R1;LM358DR;") and ";old note;DEMO-LEADED-DIP8" in lines[1]
+
+
 def test_modified_bom_export():
     lm = comp_id("LM358DR")
     r = client.post("/api/analyze?format=bom", files={"file": ("b.csv", BOM_SWAP.encode())},
