@@ -32,7 +32,7 @@ const eccnCell = (e) => !e ? "" : e === "EAR99"
 const badge = (s) => `<span class="badge b-${esc(s)}">${esc(LABELS[s] || s)}</span>`;
 const plural = (n, word, many = word + "s") => `${n} ${n === 1 ? word : many}`;
 
-const state = { file: null, report: null, filter: "all", overrides: {}, substitutions: {}, classifications: {}, user: null, historyId: null, historyItems: [], page: 0, pageSize: 50 };
+const state = { file: null, report: null, filter: "all", sort: null, overrides: {}, substitutions: {}, classifications: {}, user: null, historyId: null, historyItems: [], page: 0, pageSize: 50 };
 
 async function api(url, opts = {}) {
   let r;
@@ -188,6 +188,40 @@ if (window.ResizeObserver) {
 }
 updateTabScroll();
 
+// "/" goes to the search box of the page shown (not while typing, nor with a dialog open); Esc clears that box,
+// and in the line filter of an analysis, an empty box gives the focus back to the table
+const SEARCH_BOXES = { analysis: "#lineSearch", database: "#q", manufacturers: "#mfrSearch", exemptions: "#exemptSearch",
+  svhc: "#svhcSearch", eccn: "#eccnSearch" };
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented) return;
+  if (ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable], dialog")) return;
+  if ($("dialog[open]")) return;
+  const panel = $(".panel.active"), sel = panel && SEARCH_BOXES[panel.id.replace("tab-", "")];
+  const box = sel && $(sel);
+  if (!box || !box.offsetParent) return; // no search on this page (home, a detail page, no BOM analysed yet)
+  ev.preventDefault();
+  box.focus();
+  box.select();
+});
+for (const sel of Object.values(SEARCH_BOXES)) {
+  $(sel).addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    ev.preventDefault();
+    if (ev.target.value) {
+      ev.target.value = "";
+      ev.target.dispatchEvent(new Event("input", { bubbles: true }));
+    } else if (sel === "#lineSearch") {
+      $("#lines").closest(".tablewrap").focus();
+    }
+  });
+}
+
+// Skip link: the addresses are routes (#home, #svhc...), so it moves the focus instead of changing the address
+$("a.skip").addEventListener("click", (ev) => {
+  ev.preventDefault();
+  $("#main").focus();
+});
+
 function route() {
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch { /* malformed % sequence in a hand-edited link: kept as typed */ }
@@ -305,12 +339,16 @@ function markFilterChips(active) {
     x.setAttribute("aria-pressed", x.dataset.filter === active);
   });
 }
-function resetLineFilters() {
+function resetLineFilters(keepSort = false) {
   $("#lineSearch").value = "";
   state.filter = "all";
   state.chartFilter = null; // {norm, status}: slice of a chart clicked
   markFilterChips("all");
   markChartFilter();
+  if (!keepSort) { // a new BOM starts in its own order
+    state.sort = null;
+    markSort();
+  }
 }
 
 // No BOM open any more (after signing out): its file, result and settings are forgotten
@@ -383,7 +421,8 @@ function restoreFocus() {
   if (!focusAfter) return;
   const { line, fallback } = focusAfter;
   focusAfter = null;
-  const el = $(`#lines [data-review^="${line}:"]`) || $(`#lines button[data-altline="${line}"]`) || $(fallback) || $("#lines").closest(".tablewrap");
+  const el = $(`#lines [data-review^="${line}:"]`) || $(`#lines button[data-altline="${line}"]`) || (fallback && $(fallback))
+    || $("#lines").closest(".tablewrap");
   if (el) el.focus();
 }
 
@@ -649,9 +688,10 @@ function emptyLinesRow() {
     <button class="btn small" data-clearfilters>Show all lines</button></td></tr>`;
 }
 
-function lineVisible(l) {
+function lineVisible(l, checked) {
   const st = [l.rohs2, l.rohs3, l.reach];
   const f = state.filter;
+  if (f === "unchecked" && checked.has(checkKey(l))) return false;
   if (f === "issues" && !st.some((s) => ["non_compliant", "needs_review"].includes(s))) return false;
   if (f === "ko" && !st.includes("non_compliant")) return false;
   if (f === "check" && !st.includes("needs_review")) return false;
@@ -663,8 +703,87 @@ function lineVisible(l) {
   return true;
 }
 
+/* Lines ticked as checked during a review: kept in this browser for this BOM file, and only for the part that was
+   checked (a line whose part is replaced is to be checked again). Not in the exports. */
+const CHECKED_MEMORY = "rrc-checked-lines";
+const bomKey = () => state.file ? `${state.file.name}|${state.file.size}` : "";
+const checkKey = (l) => `${l.line}:${(l.bom_mpn || "").trim().toUpperCase()}`;
+function checkedSet() {
+  try { return new Set((JSON.parse(localStorage.getItem(CHECKED_MEMORY)) || {})[bomKey()] || []); } catch { return new Set(); }
+}
+function saveChecked(set) {
+  try {
+    const all = JSON.parse(localStorage.getItem(CHECKED_MEMORY)) || {};
+    const kept = Object.fromEntries(Object.entries(all).filter(([k]) => k !== bomKey()).slice(-49)); // the latest BOMs
+    if (set.size) kept[bomKey()] = [...set]; // the BOM worked on last comes last
+    localStorage.setItem(CHECKED_MEMORY, JSON.stringify(kept));
+  } catch { /* private browsing: not remembered */ }
+}
+function markCheckedCount(checked) {
+  const lines = state.report.lines, n = lines.filter((l) => checked.has(checkKey(l))).length;
+  $("#checkedCount").textContent = n ? `${n} / ${plural(lines.length, "line")} checked` : "";
+}
+
+/* Sorting by a column header (or the "Sort by" list on a phone): first click ascending, statuses worst first;
+   second click descending; third click back to the order of the BOM. Applied after the filters. */
+const SEVERITY = ["non_compliant", "needs_review", "svhc", "exemption", "compliant", "dnp"];
+const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+const SORT_KEYS = {
+  line: (l) => l.line,
+  designator: (l) => l.designator || "",
+  quantity: (l) => { const n = parseFloat(String(l.quantity ?? "").replace(",", ".")); return Number.isNaN(n) ? Infinity : n; },
+  mpn: (l) => l.bom_mpn || "",
+  ref: (l) => l.internal_ref || "",
+  manufacturer: (l) => l.bom_manufacturer || (l.component ? l.component.manufacturer : "") || "",
+  match: (l) => Object.keys(MATCH).indexOf(l.match),
+  eccn: (l) => { const e = l.component && l.component.eccn; return e ? (e === "EAR99" ? "1" : "0" + e) : "2"; },
+};
+for (const k of ["rohs2", "rohs3", "reach"]) {
+  SORT_KEYS[k] = (l) => { const i = SEVERITY.indexOf(l[k]); return i < 0 ? SEVERITY.length : i; };
+}
+function sortLines(rows) {
+  if (!state.sort) return rows;
+  const { key, dir } = state.sort, get = SORT_KEYS[key];
+  return [...rows].sort((a, b) => {
+    const x = get(a), y = get(b);
+    if ((x === "" || y === "") && x !== y) return x === "" ? 1 : -1; // empty cells last
+    const c = typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x), String(y));
+    return (dir * c) || (a.line - b.line);
+  });
+}
+function markSort() {
+  $$("#lines thead .sortbtn").forEach((b) => {
+    const th = b.closest("th");
+    if (state.sort && state.sort.key === b.dataset.sort) th.setAttribute("aria-sort", state.sort.dir > 0 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+  });
+  const k = state.sort && state.sort.dir > 0 ? state.sort.key : "";
+  $("#lineSort").value = $(`#lineSort option[value="${k}"]`) ? k : "";
+}
+$("#lines thead").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".sortbtn");
+  if (!b) return;
+  const key = b.dataset.sort, dir = state.sort && state.sort.key === key ? state.sort.dir : 0;
+  state.sort = dir === 0 ? { key, dir: 1 } : dir === 1 ? { key, dir: -1 } : null;
+  markSort();
+  renderLines();
+});
+$("#lineSort").addEventListener("change", () => {
+  const key = $("#lineSort").value;
+  state.sort = key ? { key, dir: 1 } : null;
+  markSort();
+  renderLines();
+});
+
+// Lines shown: filters, search and sort applied (the table, the copy and the print use the same)
+function visibleLines(checked = checkedSet()) {
+  return sortLines(state.report.lines.filter((l) => lineVisible(l, checked)));
+}
+
 function renderLines() {
-  const rows = state.report.lines.filter(lineVisible);
+  const checked = checkedSet();
+  const rows = visibleLines(checked);
+  $("#copyMsg").textContent = "";
   $("#lines tbody").innerHTML = rows.map((l) => {
     const [mLabel, mCls] = MATCH[l.match] || [l.match, ""];
     const comp = l.component;
@@ -682,7 +801,9 @@ function renderLines() {
     const statusTags = (k) => (l[k + "_inferred"] ? `<span class="inferred">inferred</span>` : "") +
       ((l.from_bom || []).includes(k) ? `<span class="inferred" title="Status declared in the BOM, not in the database">from the BOM</span>` : "");
     const sugg = l.suggestions.length && !comp
-      ? `<div class="sugg">Similar: ${l.suggestions.map((s) => `<span class="mono">${esc(s.mpn)}</span>`).join(", ")}</div>` : "";
+      // part number and manufacturer: two components can share a part number
+      ? `<div class="sugg">Similar: ${l.suggestions.map((s) => `<span class="mono">${compLink(s)}</span>`
+        + (s.manufacturer ? ` (${esc(s.manufacturer)})` : "")).join(", ")}</div>` : "";
     const add = (l.match === "not_found" && l.bom_mpn)
       ? `<div class="sugg"><button class="btn small" data-add="${l.line}">+ Add to database</button></div>` : "";
     const notes = l.notes.map((n) => n.startsWith("RoHS exemption:") && l.exemptions
@@ -694,7 +815,8 @@ function renderLines() {
         ? `<a href="#" class="mpn-link" data-altline="${l.line}" title="See equivalents from other manufacturers">${esc(l.bom_mpn)}</a>`
         : esc(l.bom_mpn);
     return `<tr class="${l.dnp ? "dnp" : ""}${l.original_mpn ? " swapped" : ""}">
-      <td>${l.line}</td><td class="mono">${esc(l.designator)}</td><td>${esc(l.quantity)}</td>
+      <td><label class="linechk"><input type="checkbox" data-checkline="${l.line}"${checked.has(checkKey(l)) ? " checked" : ""}
+        aria-label="Line ${l.line} checked"> ${l.line}</label></td><td class="mono">${esc(l.designator)}</td><td>${esc(l.quantity)}</td>
       <td class="mono">${ref}${l.original_mpn ? `<div class="muted small">instead of ${esc(l.original_mpn)}</div>` : ""}</td>
       <td class="col-ref mono">${esc(l.internal_ref || "")}</td><td>${comp ? mfrLink(l.bom_manufacturer || comp.manufacturer, comp.manufacturer_key) : esc(l.bom_manufacturer)}</td><td>${matchCell}</td>
       <td>${status("rohs2")}</td><td>${status("rohs3")}</td><td>${status("reach")}</td>
@@ -706,10 +828,55 @@ function renderLines() {
   const total = state.report.lines.length;
   $("#lineCount").textContent = rows.length === total ? plural(total, "line") : `${rows.length} of ${total} lines shown`;
   $("#lineCount").classList.toggle("filtered", rows.length !== total);
+  markCheckedCount(checked);
 }
 
+// A line ticked as checked
+$("#lines").addEventListener("change", (ev) => {
+  const box = ev.target.closest("[data-checkline]");
+  if (!box) return;
+  const l = state.report.lines.find((x) => String(x.line) === box.dataset.checkline);
+  const checked = checkedSet();
+  if (box.checked) checked.add(checkKey(l)); else checked.delete(checkKey(l));
+  saveChecked(checked);
+  if (state.filter !== "unchecked") { markCheckedCount(checked); return; }
+  // "Not checked yet": the ticked line leaves the list, and the focus goes on to the box of the next line
+  const i = $$("#lines [data-checkline]").indexOf(box);
+  renderLines();
+  ($$("#lines [data-checkline]")[i] || $("#lines").closest(".tablewrap")).focus();
+});
+
+// Copy of the lines shown, as tab-separated text that a spreadsheet pastes as a table. As in the CSV export, a
+// cell that a spreadsheet would read as a formula gets a leading apostrophe (a signed number stays a number).
+function sheetText(v) {
+  const s = String(v ?? "").replace(/[\t\r\n]+/g, " ").trim();
+  if (!/^[=+\-@]/.test(s) || (/^[+-]/.test(s) && !Number.isNaN(Number(s.replace(",", "."))))) return s;
+  return "'" + s;
+}
+$("#btnCopyLines").addEventListener("click", async () => {
+  const rows = visibleLines();
+  const head = ["Line", "Designators", "Qty", "BOM part number", "Manufacturer", "Match", "RoHS 2", "RoHS 3", "REACH", "ECCN"];
+  const body = rows.map((l) => [l.line, l.designator, l.quantity, l.bom_mpn, l.bom_manufacturer || (l.component ? l.component.manufacturer : ""),
+    (MATCH[l.match] || [l.match])[0], LABELS[l.rohs2] || l.rohs2, LABELS[l.rohs3] || l.rohs3, LABELS[l.reach] || l.reach,
+    l.component ? l.component.eccn : ""]);
+  try {
+    await navigator.clipboard.writeText([head, ...body].map((r) => r.map(sheetText).join("\t")).join("\n"));
+    $("#copyMsg").textContent = `${plural(rows.length, "line")} copied`;
+  } catch {
+    $("#copyMsg").textContent = "The browser refused to copy: use Export CSV instead";
+  }
+});
+
+// Print / save as PDF: the print style sheet keeps the summary and the lines shown; a heading names the file
+$("#btnPrint").addEventListener("click", () => window.print());
+window.addEventListener("beforeprint", () => {
+  if (!state.report) return;
+  const day = new Date().toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric" });
+  $("#printHead").textContent = `RoHS / REACH Checker — ${state.report.filename} — ${$("#lineCount").textContent} — printed on ${day}`;
+});
+
 $("#lines").addEventListener("click", (ev) => {
-  if (ev.target.closest("[data-clearfilters]")) { resetLineFilters(); renderLines(); return; }
+  if (ev.target.closest("[data-clearfilters]")) { resetLineFilters(true); renderLines(); return; }
   const rev = ev.target.closest("[data-review]");
   if (rev) {
     const [line, norm] = rev.dataset.review.split(":");
@@ -731,7 +898,7 @@ $("#lines").addEventListener("click", (ev) => {
 /* ------------------------------------------------------------------ database */
 let searchTimer;
 $("#q").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.page = 0; loadComponents(); }, 250); });
-$("#onlyIssues").addEventListener("change", () => { state.page = 0; loadComponents(); });
+$("#compFilter").addEventListener("change", () => { state.page = 0; loadComponents(); });
 $("#prev").addEventListener("click", () => { if (state.page > 0) goToPage(state.page - 1); });
 $("#next").addEventListener("click", () => goToPage(state.page + 1));
 
@@ -766,7 +933,7 @@ function showLoading(tbody) {
 }
 
 async function loadComponents() {
-  const p = new URLSearchParams({ q: $("#q").value, limit: state.pageSize, offset: state.page * state.pageSize, status: $("#onlyIssues").checked ? "issues" : "" });
+  const p = new URLSearchParams({ q: $("#q").value, limit: state.pageSize, offset: state.page * state.pageSize, status: $("#compFilter").value });
   const loaded = showLoading("#comps tbody");
   try {
     const { total, items } = await (await api("/api/components?" + p)).json();
@@ -781,7 +948,8 @@ async function loadComponents() {
       <td class="notes">${c.rohs_exemptions ? exLinks(c.rohs_exemptions) : ""}</td><td class="notes">${esc(c.svhc_list)}</td>
       <td>${eccnCell(c.eccn)}</td><td>${country(c.country_of_origin)}</td>
       <td>${esc(c.last_checked)}</td><td><button class="btn small" data-edit="${c.id}">Edit</button> ${altButton(c.id, c.equivalents)}</td></tr>`).join("")
-      || `<tr><td colspan="12" class="muted">No components.</td></tr>`;
+      || `<tr><td colspan="12" class="muted">${$("#q").value.trim() || $("#compFilter").value
+        ? "No component matches the search and the filter." : "No components."}</td></tr>`;
     labelCells($("#comps"));
   } catch (e) {
     $("#comps tbody").innerHTML = `<tr><td colspan="12">Error: ${esc(e.message)}</td></tr>`;
@@ -1561,7 +1729,13 @@ function renderClassifyBar() {
   $("#classifyBar").hidden = n === 0;
   $("#classifyCount").textContent = `${plural(n, "line")} with a status given by hand (this analysis only, the database is unchanged)`;
 }
-$("#btnClassifyReset").addEventListener("click", () => { state.classifications = {}; runAnalysis(); });
+// Undo: the banner and its button disappear with the result; focus goes to the first line that was changed
+const firstLine = (byLine) => Math.min(...Object.keys(byLine).map(Number));
+$("#btnClassifyReset").addEventListener("click", () => {
+  if (Object.keys(state.classifications).length) focusAfter = { line: firstLine(state.classifications) };
+  state.classifications = {};
+  runAnalysis();
+});
 
 // Banner listing the replacements in the BOM
 function renderSwapBar() {
@@ -1569,7 +1743,11 @@ function renderSwapBar() {
   $("#swapBar").hidden = n === 0;
   $("#swapCount").textContent = `${plural(n, "line")} replaced by an equivalent`;
 }
-$("#btnSwapReset").addEventListener("click", () => { state.substitutions = {}; runAnalysis(); });
+$("#btnSwapReset").addEventListener("click", () => {
+  if (Object.keys(state.substitutions).length) focusAfter = { line: firstLine(state.substitutions) };
+  state.substitutions = {};
+  runAnalysis();
+});
 $("#btnSwapExport").addEventListener("click", () => runAnalysis("bom"));
 
 // "Equivalents" buttons in the Database tab and the manufacturer pages
@@ -1592,6 +1770,7 @@ async function loadSvhcList() {
   try {
     SVHC = await (await api("/api/svhc")).json();
     loaded();
+    fillSvhcFilters();
     renderSvhcList();
   } catch (e) {
     loaded();
@@ -1600,6 +1779,33 @@ async function loadSvhcList() {
 }
 $("#svhcSearch").addEventListener("input", () => SVHC && renderSvhcList());
 $("#svhcOnlyUsed").addEventListener("change", () => SVHC && renderSvhcList());
+$("#svhcReason").addEventListener("change", () => SVHC && renderSvhcList());
+$("#svhcSince").addEventListener("change", () => SVHC && renderSvhcList());
+
+// A substance listed for several reasons has them joined by a quote mark in ECHA's export
+const svhcReasons = (s) => (s.reason || "").split('"').map((r) => r.trim()).filter(Boolean);
+const isoDay = (d) => d.toISOString().slice(0, 10);
+function svhcSinceDate(v) {
+  const now = new Date();
+  if (v === "latest") return SVHC.substances.reduce((m, s) => (s.date > m ? s.date : m), "");
+  if (v === "year") return `${now.getFullYear()}-01-01`;
+  if (v === "2y") return isoDay(new Date(now.getFullYear() - 2, now.getMonth(), now.getDate()));
+  return "";
+}
+// The choices come from the list itself: each reason with its number of substances, and the inclusion dates
+function fillSvhcFilters() {
+  if (!SVHC.available) return;
+  const counts = new Map();
+  for (const s of SVHC.substances) for (const r of svhcReasons(s)) counts.set(r, (counts.get(r) || 0) + 1);
+  const keep = $("#svhcReason").value;
+  $("#svhcReason").innerHTML = `<option value="">Any reason</option>` + [...counts].sort((a, b) => b[1] - a[1])
+    .map(([r, n]) => `<option value="${esc(r)}">${esc(r)} (${n})</option>`).join("");
+  $("#svhcReason").value = counts.has(keep) ? keep : "";
+  const latest = svhcSinceDate("latest"), year = new Date().getFullYear();
+  $("#svhcSince").innerHTML = `<option value="">At any time</option>`
+    + `<option value="latest">In the latest update (${longDate(latest)})</option>`
+    + `<option value="year">In ${year}</option><option value="2y">In the last 2 years</option>`;
+}
 
 function renderSvhcList() {
   const S = SVHC;
@@ -1608,13 +1814,17 @@ function renderSvhcList() {
   if (!S.available) return;
   const q = $("#svhcSearch").value.trim().toLowerCase();
   const used = $("#svhcOnlyUsed").checked;
-  const rows = S.substances.filter((s) => (!used || s.components) &&
-    (!q || [s.name, s.description, ...s.ec, ...s.cas, ...s.aliases, s.reason].join(" ").toLowerCase().includes(q)));
+  const reason = $("#svhcReason").value, since = svhcSinceDate($("#svhcSince").value);
+  // Newest inclusions first (what changed in the latest update), then by name
+  const rows = S.substances.filter((s) => (!used || s.components) && (!reason || svhcReasons(s).includes(reason))
+    && (!since || s.date >= since)
+    && (!q || [s.name, s.description, ...s.ec, ...s.cas, ...s.aliases, s.reason].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || collator.compare(a.name, b.name));
   $("#svhcs tbody").innerHTML = rows.map((s) => `<tr>
       <td><a class="svhc-link" href="${svhcHref(s.id)}">${esc(s.name)}</a></td>
       <td class="small mono nowrap">${svhcIds(s).map(esc).join("<br>") || `<span class="muted">—</span>`}</td>
       <td class="nowrap">${longDate(s.date)}</td>
-      <td class="small">${esc(s.reason)}</td>
+      <td class="small">${svhcReasons(s).map(esc).join("<br>")}</td>
       <td>${s.components || `<span class="muted">0</span>`}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No substance found.</td></tr>`;
   labelCells($("#svhcs"));
@@ -1871,9 +2081,26 @@ async function loadExemptionList() {
 }
 $("#exemptSearch").addEventListener("input", renderExemptionList);
 
+let exemptFilter = "all";
+$("#exemptFilters").addEventListener("click", (ev) => {
+  const chip = ev.target.closest("[data-exfilter]");
+  if (!chip) return;
+  exemptFilter = chip.dataset.exfilter;
+  renderExemptionList();
+});
+
 function renderExemptionList() {
   const q = $("#exemptSearch").value.trim().toLowerCase();
-  const rows = EXEMPTIONS.exemptions.filter((e) => !q || [e.code, e.key, e.description, e.parent, ...e.substances, ...e.manufacturers].join(" ").toLowerCase().includes(q));
+  const found = EXEMPTIONS.exemptions.filter((e) => !q || [e.code, e.key, e.description, e.parent, ...e.substances, ...e.manufacturers].join(" ").toLowerCase().includes(q));
+  // Chips by validity, with the number of exemptions of the search in each
+  $$("#exemptFilters [data-exfilter]").forEach((c) => {
+    const kind = c.dataset.exfilter, on = kind === exemptFilter;
+    const n = kind === "all" ? found.length : found.filter((e) => e.status.kind === kind).length;
+    c.textContent = `${c.textContent.replace(/ \(\d+\)$/, "")} (${n})`;
+    c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", on);
+  });
+  const rows = exemptFilter === "all" ? found : found.filter((e) => e.status.kind === exemptFilter);
   $("#exempts tbody").innerHTML = rows.map((e) => `<tr>
       <td class="nowrap"><a class="ex-link" href="${exHref(e.key)}">${esc(e.found ? e.code : e.key)}</a>
         ${e.annex ? `<div class="muted small">Annex ${esc(e.annex)}</div>` : ""}</td>
@@ -1883,7 +2110,9 @@ function renderExemptionList() {
       <td>${statusBadge(e.status)}</td>
       <td>${e.components}</td>
       <td class="small">${e.manufacturer_links.map((m) => mfrLink(m.name, m.key)).join(", ")}</td></tr>`).join("")
-    || noMatchRow(6, q, "exemption", "No exemption used by the database components.");
+    || (exemptFilter !== "all" && found.length
+      ? `<tr><td colspan="6" class="muted">No exemption${q ? ` matching "${esc(q)}"` : ""} in "${esc($(`#exemptFilters [data-exfilter="${exemptFilter}"]`).textContent.replace(/ \(\d+\)$/, ""))}".</td></tr>`
+      : noMatchRow(6, q, "exemption", "No exemption used by the database components."));
   labelCells($("#exempts"));
   const up = EXEMPTIONS.upcoming;
   $("#exemptSource").innerHTML = EXEMPTIONS.version

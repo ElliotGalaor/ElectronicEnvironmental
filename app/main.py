@@ -432,6 +432,25 @@ async def preview_table(
 
 # ---------------------------------------------------------------- BOM analysis
 
+def _parse_substitutions(text: str) -> dict[int, int]:
+    """{"<line number>": <component id>} sent by the interface; HTTP 400 in plain words otherwise."""
+    try:
+        data = json.loads(text) if text else {}
+    except json.JSONDecodeError:
+        raise HTTPException(400, "substitutions parameter: invalid JSON") from None
+    if not isinstance(data, dict):
+        raise HTTPException(400, "substitutions parameter: a JSON object is expected")
+    subs = {}
+    for line, comp_id in data.items():
+        if not (line.isascii() and line.isdigit()):  # int() would also take "١", "1_0" or " 1"
+            raise HTTPException(400, f'substitutions parameter: "{line}" is not a line number')
+        # true and 1.5 are not component ids (int() would read them as 1)
+        if isinstance(comp_id, bool) or not isinstance(comp_id, int):
+            raise HTTPException(400, f"substitutions parameter: the component of line {line} must be a whole number")
+        subs[int(line)] = comp_id
+    return subs
+
+
 @app.post("/api/analyze", summary="Analyse a BOM (CSV, TXT or XLSX)")
 async def analyze_bom(
     file: UploadFile = File(...),
@@ -447,12 +466,11 @@ async def analyze_bom(
 ):
     data = await _read_upload(file)
     overrides = _parse_mapping(mapping)
-    try:
-        subs = {int(k): int(v) for k, v in (json.loads(substitutions) if substitutions else {}).items()}
-    except (ValueError, TypeError, AttributeError, OverflowError):
-        raise HTTPException(400, "substitutions parameter: invalid JSON") from None
+    subs = _parse_substitutions(substitutions)
     try:
         manual = parse_classifications(json.loads(classifications)) if classifications else {}
+    except json.JSONDecodeError:
+        raise HTTPException(400, "classifications parameter: invalid JSON") from None
     except ValueError as exc:
         raise HTTPException(400, f"classifications parameter: {exc}") from None
     try:
@@ -528,12 +546,13 @@ def _max_length(limit: int, what: str):
 Email = Annotated[str, _max_length(254, "e-mail address")]
 Password = Annotated[str, _max_length(1000, "password")]
 Token = Annotated[str, _max_length(200, "link token")]
+Name = Annotated[str, _max_length(80, "name")]  # as the sign-up form's maxlength
 
 
 class RegisterIn(BaseModel):
     email: Email
     password: Password
-    name: str = ""
+    name: Name = ""
     captcha: str = ""   # Turnstile token, when the captcha is on
 
 
@@ -901,7 +920,9 @@ def delete_history(history_id: int, user=Depends(require_user), conn=Depends(get
 @app.get("/api/components", summary="Search components")
 def list_components(
     q: str = Query(default="", max_length=200),
-    status: str = Query(default="", description="'issues' to show only non-compliant / unknown components"),
+    status: Literal["", "issues", "ko", "unknown", "svhc", "eccn"] = Query(
+        default="", description="'issues': non-compliant or unknown components; 'ko': non-compliant; 'unknown': a status "
+                                "unknown; 'svhc': an SVHC above 0.1 % or a RoHS exemption; 'eccn': a controlled ECCN"),
     limit: int = Query(default=50, ge=1, le=1000),
     offset: int = Query(default=0, ge=0, le=db.MAX_ID),
     conn=Depends(get_conn),

@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=52">
+<link rel="stylesheet" href="/static/style.css?v=53">
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header class="top">
   <a class="brand" href="#home" title="Home">
     <span class="logo" aria-hidden="true">♻</span>
@@ -42,7 +43,7 @@
   <div class="tabscroll" aria-hidden="true"><span></span></div>
 </nav>
 
-<main>
+<main id="main" tabindex="-1">
   <!-- ============================== HOME ============================== -->
   <section id="tab-home" role="tabpanel" aria-labelledby="tabbtn-home" class="panel active home">
     <div class="hero">
@@ -65,7 +66,7 @@
       <figure class="card sample" aria-label="Example of an analysis result">
         <figcaption class="sample-head"><strong>my_board.csv</strong>
           <span class="badge b-non_compliant">Non-compliant</span></figcaption>
-        <div class="tablewrap">
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Example result table">
           <table class="grid">
             <thead><tr><th>Part number</th><th>RoHS 3</th><th>REACH</th><th>ECCN</th></tr></thead>
             <tbody>
@@ -170,10 +171,12 @@
     </div>
 
     <div id="result" hidden>
+      <p class="printonly" id="printHead"></p>
       <div class="fileline">
         <div><strong id="fname"></strong> <span class="muted" id="fmeta"></span></div>
         <div class="actions">
           <button class="btn" id="btnMapping" title="Choose which file column matches each field, and what the status values mean">Columns and statuses…</button>
+          <button class="btn" id="btnPrint" title="Print the summary and the lines shown, or save them as a PDF">Print / save as PDF</button>
           <button class="btn" data-export="csv">Export CSV</button>
           <button class="btn primary" data-export="xlsx">Export Excel</button>
         </div>
@@ -212,16 +215,27 @@
           <button class="chip" data-filter="check" aria-pressed="false">Needs review</button>
           <button class="chip" data-filter="svhc" aria-pressed="false">SVHC / exemptions</button>
           <button class="chip" data-filter="eccn" aria-pressed="false">Controlled ECCN</button>
+          <button class="chip" data-filter="unchecked" aria-pressed="false">Not checked yet</button>
           <button class="chip active chartchip" id="chartFilterChip" title="Filter chosen in a chart: click to remove it" hidden></button>
         </div>
-        <div class="left"><input type="search" id="lineSearch" name="filter-lineSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Filter (part number, designator…)"><span class="muted small" id="lineCount" role="status"></span></div>
+        <div class="left"><input type="search" id="lineSearch" aria-label="Filter the lines of the BOM" aria-keyshortcuts="/" name="filter-lineSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Part number, designator… (press /)"><span class="muted small" id="lineCount" role="status"></span>
+          <span class="muted small" id="checkedCount"></span>
+          <label class="sort-sm">Sort by <select id="lineSort">
+            <option value="">BOM order</option><option value="rohs3">RoHS 3, worst first</option><option value="rohs2">RoHS 2, worst first</option>
+            <option value="reach">REACH, worst first</option><option value="eccn">Controlled ECCN first</option><option value="manufacturer">Manufacturer</option>
+            <option value="mpn">BOM part number</option><option value="match">Match</option><option value="quantity">Quantity</option><option value="designator">Designators</option>
+          </select></label>
+          <button class="btn small" id="btnCopyLines" title="Copy the lines shown, as a table to paste into a spreadsheet">Copy shown lines</button>
+          <span class="muted small" id="copyMsg" role="status"></span></div>
       </div>
 
       <div class="tablewrap" tabindex="0" role="region" aria-label="Lines of the BOM">
         <table class="grid cards-sm" id="lines">
           <thead><tr>
-            <th>Line</th><th>Designators</th><th>Qty</th><th>BOM part number</th><th class="col-ref">Internal ref</th><th>Manufacturer</th>
-            <th>Match</th><th>RoHS 2</th><th>RoHS 3</th><th>REACH</th><th>ECCN / Origin</th><th>Notes</th>
+            <th><button type="button" class="sortbtn" data-sort="line">Line</button></th><th><button type="button" class="sortbtn" data-sort="designator">Designators</button></th><th><button type="button" class="sortbtn" data-sort="quantity">Qty</button></th>
+            <th><button type="button" class="sortbtn" data-sort="mpn">BOM part number</button></th><th class="col-ref"><button type="button" class="sortbtn" data-sort="ref">Internal ref</button></th><th><button type="button" class="sortbtn" data-sort="manufacturer">Manufacturer</button></th>
+            <th><button type="button" class="sortbtn" data-sort="match">Match</button></th><th><button type="button" class="sortbtn" data-sort="rohs2">RoHS 2</button></th><th><button type="button" class="sortbtn" data-sort="rohs3">RoHS 3</button></th>
+            <th><button type="button" class="sortbtn" data-sort="reach">REACH</button></th><th><button type="button" class="sortbtn" data-sort="eccn">ECCN / Origin</button></th><th>Notes</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -234,8 +248,11 @@
   <section id="tab-database" role="tabpanel" aria-labelledby="tabbtn-database" class="panel">
     <div class="toolbar">
       <div class="left">
-        <input type="search" id="q" aria-label="Search the components" maxlength="200" name="filter-q" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a part number, a manufacturer, a description…">
-        <label class="check"><input type="checkbox" id="onlyIssues"> Issues only</label>
+        <input type="search" id="q" aria-label="Search the components" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" maxlength="200" name="filter-q" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a part number, a manufacturer, a description…">
+        <label class="check">Show <select id="compFilter">
+          <option value="">All components</option><option value="issues">Issues</option><option value="ko">Non-compliant</option>
+          <option value="unknown">Unknown status</option><option value="svhc">SVHC / exemptions</option><option value="eccn">Controlled ECCN</option>
+        </select></label>
       </div>
       <div class="actions">
         <button class="btn" id="btnImport">Import CSV/XLSX</button>
@@ -266,7 +283,15 @@
   <section id="tab-exemptions" role="tabpanel" aria-labelledby="tabbtn-exemptions" class="panel">
     <div id="exemptList">
       <div class="toolbar">
-        <div class="left"><input type="search" id="exemptSearch" aria-label="Search the exemptions" name="filter-exemptSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search an exemption, a substance, a manufacturer…"></div>
+        <div class="filters" id="exemptFilters" aria-label="Filter by validity">
+          <button class="chip active" data-exfilter="all" aria-pressed="true">All</button>
+          <button class="chip" data-exfilter="in_force" aria-pressed="false">Valid</button>
+          <button class="chip" data-exfilter="expiring_soon" aria-pressed="false">Expiring soon</button>
+          <button class="chip" data-exfilter="expired" aria-pressed="false">Expired</button>
+          <button class="chip" data-exfilter="no_date" aria-pressed="false">No expiry date</button>
+          <button class="chip" data-exfilter="unknown" aria-pressed="false">Not found</button>
+        </div>
+        <div class="left"><input type="search" id="exemptSearch" aria-label="Search the exemptions" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-exemptSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search an exemption, a substance, a manufacturer…"></div>
       </div>
       <div class="tablewrap">
         <table class="grid cards-sm" id="exempts">
@@ -304,8 +329,10 @@
     <div id="svhcList">
       <div class="toolbar" id="svhcTools">
         <div class="left">
-          <input type="search" id="svhcSearch" aria-label="Search the SVHC" name="filter-svhcSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a substance, an EC or CAS number…">
+          <input type="search" id="svhcSearch" aria-label="Search the SVHC" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-svhcSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a substance, an EC or CAS number…">
           <label class="check"><input type="checkbox" id="svhcOnlyUsed"> In the database only</label>
+          <label class="check">Reason <select id="svhcReason"><option value="">Any reason</option></select></label>
+          <label class="check">Added <select id="svhcSince"><option value="">At any time</option></select></label>
         </div>
         <span class="muted small" id="svhcCount"></span>
       </div>
@@ -349,7 +376,7 @@
   <section id="tab-eccn" role="tabpanel" aria-labelledby="tabbtn-eccn" class="panel">
     <div id="eccnList">
       <div class="toolbar">
-        <div class="left"><input type="search" id="eccnSearch" aria-label="Search the ECCN codes" name="filter-eccnSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a code, a field, a manufacturer…"></div>
+        <div class="left"><input type="search" id="eccnSearch" aria-label="Search the ECCN codes" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-eccnSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a code, a field, a manufacturer…"></div>
         <span class="muted small" id="eccnUnknown"></span>
       </div>
       <div class="tablewrap">
@@ -388,7 +415,7 @@
   <section id="tab-manufacturers" role="tabpanel" aria-labelledby="tabbtn-manufacturers" class="panel">
     <div id="mfrList">
       <div class="toolbar">
-        <div class="left"><input type="search" id="mfrSearch" aria-label="Search the manufacturers" name="filter-mfrSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a manufacturer…"></div>
+        <div class="left"><input type="search" id="mfrSearch" aria-label="Search the manufacturers" aria-keyshortcuts="/" title="Shortcut: / to come back to this box, Esc to clear it" name="filter-mfrSearch" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore="true" data-form-type="other" placeholder="Search a manufacturer…"></div>
       </div>
       <div class="tablewrap">
         <table class="grid cards-sm" id="mfrs">
@@ -637,6 +664,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=52"></script>
+<script src="/static/app.js?v=53"></script>
 </body>
 </html>

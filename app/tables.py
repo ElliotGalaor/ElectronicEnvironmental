@@ -675,7 +675,8 @@ def apply_substitutions(conn, lines: list[BomLine], subs: dict[int, int]) -> dic
 def modified_bom_csv(data: bytes, filename: str, overrides, mapping: ColumnMapping, replaced: dict[int, dict]) -> bytes:
     """The original BOM (all its columns) with the replacements applied, as CSV (";" separator).
 
-    A "Replaces" column gives the original part number of the modified lines.
+    A "Replaces" column gives the original part number of the modified lines ("Replaces (2)" if the BOM already
+    has a "Replaces" column).
     """
     from .reports import csv_safe
 
@@ -696,15 +697,24 @@ def modified_bom_csv(data: bytes, filename: str, overrides, mapping: ColumnMappi
     def write(cells: list) -> None:  # no cell is left to be read as a spreadsheet formula
         writer.writerow([safe(i, v) for i, v in enumerate(cells)])
 
+    # The column added by the tool gets a name the BOM does not use yet ("Replaces (2)" if it has a "Replaces")
+    header = (mapping.labels or mapping.headers) if mapping.header_row < 0 else (
+        rows[mapping.header_row] if mapping.header_row < len(rows) else [])
+    taken = {str(h).strip().casefold() for h in header}
+    added, n = "Replaces", 1
+    while added.casefold() in taken:
+        n += 1
+        added = f"Replaces ({n})"
+
     if mapping.header_row < 0:  # file without a header: add one
-        write((mapping.labels or mapping.headers) + ["Replaces"])
+        write((mapping.labels or mapping.headers) + [added])
     for idx, row in enumerate(rows, start=1):
         row = list(row) + [""] * (len(mapping.headers) - len(row))
         if idx - 1 < mapping.header_row:
             write(row)
             continue
         if idx - 1 == mapping.header_row:
-            write(row + ["Replaces"])
+            write(row + [added])
             continue
         comp = replaced.get(idx)
         note = ""
