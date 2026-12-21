@@ -56,8 +56,8 @@ def _patterns() -> list[tuple[dict, re.Pattern]]:
     return out
 
 
-_NEG_BEFORE = re.compile(r"(?i)(?<![\w-])(?:no|non|without|free\s+(?:of|from))[\s-]+(?:\w+[\s,/&-]+(?:and|or)?\s*)?$")
-_NEG_AFTER = re.compile(r"(?i)^\s*(?:free(?![\w-])|(?:is\s+|are\s+)?(?:not\s+present|absent))")
+_NEG_BEFORE = re.compile(r"(?i)(?<![\w-])(?:no|non|without|free\s+(?:of|from)|absence\s+of|(?:does\s+not|doesn't|do\s+not|not)\s+contain(?:ing)?)[\s-]+(?:\w+[\s,/&-]+(?:and|or)?\s*)?$")
+_NEG_AFTER = re.compile(r"(?i)^(?:\s*[:\-\u2013]\s*|\s+)(?:free(?![\w-])|(?:is\s+|are\s+)?(?:not\s+(?:present|detected|found)|absent|none(?![\w-])|n\.?d\.?(?![\w-])|nil(?![\w-])))")
 
 
 def _absent(text: str, m: re.Match) -> bool:
