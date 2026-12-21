@@ -72,8 +72,16 @@ def _check_encodable(value: str | None, what: str) -> None:
         raise db.ValidationError(f"Invalid characters in the {what}") from None
 
 
+def _check_name(name: str | None) -> None:
+    """The optional name shown in the header: no lone surrogate (it cannot be stored) nor control character."""
+    if db._BAD_CHARS.search(name or ""):
+        raise db.ValidationError("Invalid characters in the name")
+
+
 def _check_fields(email: str, password: str) -> str:
     _check_encodable(email, "e-mail address")
+    if db._BAD_CHARS.search(email or ""):  # a NUL or another control character is no part of an address
+        raise db.ValidationError("Invalid characters in the e-mail address")
     email = normalize_email(email)
     if not _EMAIL_RE.match(email):
         raise db.ValidationError("Invalid e-mail address")
@@ -104,6 +112,7 @@ def _insert_user(conn: sqlite3.Connection, email: str, name: str, password_hash:
 
 def create_user(conn: sqlite3.Connection, email: str, password: str, name: str = "") -> dict:
     email = _check_new_account(conn, email, password)
+    _check_name(name)
     return _insert_user(conn, email, name, hash_password(password))
 
 
@@ -129,6 +138,7 @@ def create_signup_request(conn: sqlite3.Connection, email: str, password: str, n
     account: the owner of an existing account is told by e-mail instead of receiving a link. Such an attempt is
     recorded too (its token is never sent), so the limit per address answers the same way for both."""
     email = _check_fields(email, password)
+    _check_name(name)
     exists = _account_exists(conn, email)
     now = _now()
     conn.execute("DELETE FROM signup_requests WHERE expires_at < ?", (now.isoformat(),))  # clean-up
