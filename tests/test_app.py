@@ -2709,6 +2709,19 @@ def test_slash_shortcut_to_the_search_box():
     assert 'if ($("dialog[open]")) return;' in js and 'if (ev.key !== "Escape") return;' in js
 
 
+def test_keyboard_shortcuts_dialog_and_line_keys():
+    """"?" opens a list of the shortcuts; j / k / x / Enter work on the lines of an analysis (#177)."""
+    page, js, css = client.get("/").text, client.get("/static/app.js").text, client.get("/static/style.css").text
+    assert '<dialog id="dlgKeys" class="narrow" aria-labelledby="keysTitle">' in page
+    assert 'id="btnKeys"' in page and 'id="kbdStatus" role="status"' in page
+    assert '<dt><kbd>j</kbd> / <kbd>k</kbd></dt>' in page
+    assert 'if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented) return;' in js
+    assert 'if (typing || $("dialog[open]")) return;' in js
+    assert 'ev.key === "?"' in js and 'ev.key === "j" || ev.key === "k"' in js and 'ev.key === "x"' in js
+    assert "of ${rows.length}" in js
+    assert "#lines tbody tr.kbd-row" in css and "<script>" not in page and ' style="' not in page
+
+
 def test_analysis_can_be_printed():
     """A print button and a print style sheet: light page, no controls, the lines shown (#102)."""
     page, js, css = client.get("/").text, client.get("/static/app.js").text, client.get("/static/style.css").text
