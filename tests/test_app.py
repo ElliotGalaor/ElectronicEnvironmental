@@ -2731,3 +2731,11 @@ def test_analysis_lines_can_be_sorted_copied_and_ticked():
     assert 'id="btnCopyLines"' in page and "navigator.clipboard.writeText" in js and "function sheetText(v)" in js
     assert 'data-filter="unchecked"' in page and 'const CHECKED_MEMORY = "rrc-checked-lines";' in js
     assert 'aria-label="Line ${l.line} checked"' in js
+
+
+def test_toolbar_drop_downs_fit_the_screen_on_a_phone():
+    css = client.get("/static/style.css").text.replace("\r\n", "\n")
+    phone = css.split("  .toolbar input[type=search] { min-width: 0; width: 100%; }\n")[1].split("\n}\n")[0]
+    assert "  .toolbar .left { min-width: 0; }" in phone  # the row may shrink below its widest drop-down
+    assert ".toolbar .check { flex: 1 1 100%; min-width: 0; }" in phone  # each filter takes its own row
+    assert ".toolbar .check select { flex: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis; }" in phone  # long options are cut
