@@ -1056,6 +1056,7 @@ function renderManufacturer() {
     <td>${eccnCell(c.eccn)}</td><td>${country(c.country_of_origin)}</td><td>${esc(c.last_checked)}</td>
     <td><button class="btn small" data-edit="${c.id}">Edit</button> ${altButton(c.id, c.equivalents)}</td></tr>`).join("")
     || `<tr><td colspan="9" class="muted">No component from this manufacturer in the database.</td></tr>`;
+  labelCells($("#mfrComps"));
 }
 
 $("#mfrComps").addEventListener("click", async (ev) => {
@@ -2034,6 +2035,7 @@ function renderEccn() {
     <td>${badge(c.rohs2)}</td><td>${badge(c.rohs3)}</td><td>${badge(c.reach)}</td><td>${country(c.country_of_origin)}</td>
     <td><button class="btn small" data-edit="${c.id}">Edit</button></td></tr>`).join("")
     || `<tr><td colspan="8" class="muted">No database component has this code.</td></tr>`;
+  labelCells($("#eccnComps"));
 }
 
 $("#eccnComps").addEventListener("click", async (ev) => {
@@ -2169,6 +2171,7 @@ function renderExemption() {
     <td>${badge(c.rohs2)}</td><td>${badge(c.rohs3)}</td><td>${badge(c.reach)}</td>
     <td><button class="btn small" data-edit="${c.id}">Edit</button> ${altButton(c.id, c.equivalents)}</td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">No database component uses this exemption.</td></tr>`;
+  labelCells($("#exemptComps"));
 }
 
 $("#exemptComps").addEventListener("click", async (ev) => {

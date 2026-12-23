@@ -197,7 +197,7 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* Phone: each line of the results and of the database becomes a card, with the part number first and the
    RoHS 2 / RoHS 3 / REACH statuses side by side just below, instead of a table scrolling sideways. */
 @media (max-width: 640px) {
-  .cards-sm, #lines.cards-sm, #comps.cards-sm { min-width: 0; }
+  .cards-sm, #lines.cards-sm, #comps.cards-sm, #mfrComps.cards-sm, #exemptComps.cards-sm, #eccnComps.cards-sm { min-width: 0; }
   .cards-sm, .cards-sm tbody { display: block; }
   .cards-sm thead { display: none; }
   .cards-sm tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
@@ -222,6 +222,13 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
   #comps td:nth-child(3) { order: 2; grid-column: 1 / -1; }
   #comps td:nth-child(4), #comps td:nth-child(5), #comps td:nth-child(6) { order: 3; }
   #comps td:nth-child(12) { order: 7; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Manufacturer, exemption and ECCN pages: part number, (manufacturer), description, statuses, then the rest */
+  #mfrComps td:nth-child(1), #exemptComps td:nth-child(1), #eccnComps td:nth-child(1) { order: 1; grid-column: 1 / -1; font-weight: 600; white-space: normal; }
+  #mfrComps td:nth-child(2), #exemptComps td:nth-child(2), #exemptComps td:nth-child(3), #eccnComps td:nth-child(2), #eccnComps td:nth-child(3) { order: 2; grid-column: 1 / -1; }
+  #mfrComps td:nth-child(3), #mfrComps td:nth-child(4), #mfrComps td:nth-child(5),
+  #exemptComps td:nth-child(4), #exemptComps td:nth-child(5), #exemptComps td:nth-child(6),
+  #eccnComps td:nth-child(4), #eccnComps td:nth-child(5), #eccnComps td:nth-child(6) { order: 3; }
+  #mfrComps td:nth-child(9), #exemptComps td:nth-child(7), #eccnComps td:nth-child(8) { order: 7; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
   /* History: file name, date and line count, statuses, then Reopen / Delete */
   #historyTable.cards-sm { min-width: 0; }
   #historyTable tr.current { background: color-mix(in srgb, var(--accent) 8%, transparent); }
