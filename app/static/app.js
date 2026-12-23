@@ -216,6 +216,52 @@ for (const sel of Object.values(SEARCH_BOXES)) {
   });
 }
 
+// Keyboard shortcuts: "?" lists them; in the lines of an analysis, j / k move from line to line, x ticks "checked",
+// Enter opens the component page. Ignored while typing in a field or with a dialog open, and with Ctrl / Alt / Meta.
+const dlgKeys = $("#dlgKeys");
+function openKeys() { if (!dlgKeys.open) dlgKeys.showModal(); }
+$("#btnKeys").addEventListener("click", openKeys);
+$("#btnKeysClose").addEventListener("click", () => dlgKeys.close());
+let kbdLine = null; // number of the line in focus
+function kbdRows() { return $$("#lines tbody tr").filter((tr) => tr.querySelector("[data-checkline]")); }
+function kbdGo(rows, i) {
+  rows.forEach((tr) => tr.classList.remove("kbd-row"));
+  const tr = rows[Math.max(0, Math.min(rows.length - 1, i))];
+  tr.classList.add("kbd-row");
+  tr.tabIndex = -1;
+  tr.focus();
+  tr.scrollIntoView({ block: "nearest" });
+  kbdLine = tr.querySelector("[data-checkline]").dataset.checkline;
+  $("#kbdStatus").textContent = `Line ${kbdLine}, ${rows.indexOf(tr) + 1} of ${rows.length}`;
+}
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented) return;
+  const t = ev.target;
+  const typing = t.closest && t.closest("input:not([type=checkbox]), textarea, select, [contenteditable]");
+  if (typing || $("dialog[open]")) return;
+  if (ev.key === "?") { ev.preventDefault(); openKeys(); return; }
+  const panel = $(".panel.active");
+  if (!panel || panel.id !== "tab-analysis" || !state.report) return;
+  const rows = kbdRows();
+  if (!rows.length) return;
+  const cur = rows.findIndex((tr) => tr.classList.contains("kbd-row"));
+  if (ev.key === "j" || ev.key === "k") {
+    ev.preventDefault();
+    kbdGo(rows, cur < 0 ? 0 : cur + (ev.key === "j" ? 1 : -1));
+  } else if (ev.key === "x" && cur >= 0) {
+    ev.preventDefault();
+    const box = rows[cur].querySelector("[data-checkline]");
+    box.checked = !box.checked;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    const now = kbdRows();
+    if (now.length && !now.some((tr) => tr.classList.contains("kbd-row"))) kbdGo(now, cur); // the list was rebuilt
+    $("#kbdStatus").textContent = `Line ${kbdLine} ${box.checked ? "checked" : "not checked"}`;
+  } else if (ev.key === "Enter" && t === rows[cur]) {
+    const a = rows[cur].querySelector("a.comp-link");
+    if (a) { ev.preventDefault(); a.click(); }
+  }
+});
+
 // Skip link: the addresses are routes (#home, #svhc...), so it moves the focus instead of changing the address
 $("a.skip").addEventListener("click", (ev) => {
   ev.preventDefault();

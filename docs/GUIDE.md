@@ -319,6 +319,13 @@ notification counter.
 Suggestions are leads: check the pinout, the footprint and the detailed characteristics on the datasheet
 before confirming a replacement.
 
+## Keyboard shortcuts
+
+Press `?` (or use the "Keyboard shortcuts" link at the bottom of the page) for the list. `/` goes to the search
+box of the page and `Esc` clears it. In the lines of a BOM analysis, `j` / `k` move to the next / previous line (the
+line in focus is outlined and announced, for example "Line 12, 12 of 240"), `x` ticks or unticks "checked" on it and
+`Enter` opens its component page. Shortcuts are ignored while you type in a field or with a dialog open.
+
 ## Feeding the database
 
 - **Web interface**: "Component database" tab (add, edit, CSV/XLSX import, export). The search box looks
