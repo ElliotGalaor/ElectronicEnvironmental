@@ -86,7 +86,9 @@ def _records(rows: list[list[str]], header_row: int, colmap: dict[str, int], cho
         for f in ("rohs2", "rohs3", "reach"):
             if f in rec and choices:
                 rec[f] = apply_status_choice(rec[f], f, choices)
-        if rec.get("mpn"):
+        # Keep every row that has some data in a mapped cell so a missing part number is
+        # reported as an error instead of being dropped silently; only fully blank rows are skipped.
+        if any(v for v in rec.values()):
             yield n, rec
 
 

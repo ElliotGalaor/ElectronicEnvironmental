@@ -1335,6 +1335,18 @@ def test_import_only_changes_fields_mapped_to_a_column():
         conn.execute("DELETE FROM components WHERE mpn LIKE 'SIM-%'")
 
 
+def test_import_reports_a_row_with_data_but_no_mpn():
+    text = "mpn;manufacturer;rohs2\n;Acme;compliant\nIMP-NOMPN-OK;;compliant\n;\n"
+    p = preview(text, kind="components").json()["result"]
+    assert p["counts"] == {"create": 1, "update": 0, "unchanged": 0, "error": 1}
+    with db.session() as conn:
+        r = import_table(conn, text.encode(), "i2.csv")
+        assert r["created"] == 1
+        assert r["errors"] == ["Row 2: The manufacturer part number (mpn) is required"]
+        assert r["error_count"] == 1
+        conn.execute("DELETE FROM components WHERE mpn = 'IMP-NOMPN-OK'")
+
+
 def test_import_empty_cell_does_not_replace_a_value():
     with db.session() as conn:
         import_table(conn, b"mpn;manufacturer;rohs3;eccn\nSIM-V;Acme;compliant;EAR99\n", "base.csv")
