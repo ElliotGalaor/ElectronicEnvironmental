@@ -458,9 +458,11 @@ _UNKNOWN_WORDS = {"unknown", "inconnu", "undefined", "tbd", "applicable", "avail
 # With a negation and no positive word: "No information", "Not known", "Not specified", "Not yet assessed"
 _NOT_KNOWN_WORDS = {"information", "known", "specified", "assessed", "confirmed", "provided", "declared",
                     "evaluated", "determined"}
-_NEGATIVE_WORDS = {"no", "non", "not", "nok", "noncompliant", "nonconforme", "false", "incompliant"}
+_NEGATIVE_WORDS = {"no", "non", "not", "nok", "noncompliant", "nonconforme", "false", "incompliant",
+                   "pas"}  # "Pas conforme", "Ne pas conforme"
 _POSITIVE_WORDS = {"yes", "y", "ok", "oui", "true", "compliant", "compliance", "conforme", "conformite", "unaffected"}
-_NO_SVHC_WORDS = {"no", "non", "not", "free", "without", "sans", "aucune", "none"}
+_NO_SVHC_WORDS = {"no", "non", "not", "free", "without", "sans", "aucune", "none",
+                 "pas"}  # "Pas de SVHC"
 _SVHC_WORDS = {"svhc", "affected", "contains", "contient"}
 
 
