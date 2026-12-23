@@ -2255,7 +2255,7 @@ def test_results_and_database_tables_become_cards_on_a_phone():
     phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
     assert ".cards-sm thead { display: none; }" in phone and "td[data-label]::before { content: attr(data-label)" in phone
     assert "#lines td:nth-child(8), #lines td:nth-child(9), #lines td:nth-child(10) { order: 3; }" in phone  # statuses first
-    assert js.count("labelCells($(") == 7  # cells labelled with their column after each rendering
+    assert js.count("labelCells($(") == 10  # cells labelled with their column after each rendering
 
 
 def test_exemption_svhc_eccn_and_manufacturer_lists_become_cards_on_a_phone():
@@ -2266,6 +2266,14 @@ def test_exemption_svhc_eccn_and_manufacturer_lists_become_cards_on_a_phone():
     phone = css.split("@media (max-width: 640px) {\n  .cards-sm")[1]
     assert "#exempts.cards-sm, #svhcs.cards-sm, #eccns.cards-sm, #mfrs.cards-sm { min-width: 0; }" in phone  # beats the desktop widths
     assert "#exempts td:nth-child(4), #exempts td:nth-child(5)" in phone  # validity and counts next to each other
+
+
+def test_detail_page_component_tables_become_cards_on_a_phone():
+    page, css, js = (client.get(u).text.replace("\r\n", "\n") for u in ("/", "/static/style.css", "/static/app.js"))
+    for table in ("mfrComps", "exemptComps", "eccnComps"):
+        assert f'<table class="grid cards-sm" id="{table}">' in page, table
+        assert f'labelCells($("#{table}"))' in js, table  # cells labelled with their column after each rendering
+        assert f"#{table}.cards-sm" in css.split("@media (max-width: 640px) {\n  .cards-sm")[1], table  # no min-width
 
 
 def test_bom_history_becomes_cards_on_a_phone():
@@ -2744,3 +2752,11 @@ def test_analysis_lines_can_be_sorted_copied_and_ticked():
     assert 'id="btnCopyLines"' in page and "navigator.clipboard.writeText" in js and "function sheetText(v)" in js
     assert 'data-filter="unchecked"' in page and 'const CHECKED_MEMORY = "rrc-checked-lines";' in js
     assert 'aria-label="Line ${l.line} checked"' in js
+
+
+def test_toolbar_drop_downs_fit_the_screen_on_a_phone():
+    css = client.get("/static/style.css").text.replace("\r\n", "\n")
+    phone = css.split("  .toolbar input[type=search] { min-width: 0; width: 100%; }\n")[1].split("\n}\n")[0]
+    assert "  .toolbar .left { min-width: 0; }" in phone  # the row may shrink below its widest drop-down
+    assert ".toolbar .check { flex: 1 1 100%; min-width: 0; }" in phone  # each filter takes its own row
+    assert ".toolbar .check select { flex: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis; }" in phone  # long options are cut
