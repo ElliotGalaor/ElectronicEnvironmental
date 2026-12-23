@@ -525,6 +525,9 @@ a.mpn-link:hover { color: var(--accent); }
   main { padding: 16px; }
   .formgrid { grid-template-columns: 1fr; }
   .toolbar input[type=search] { min-width: 0; width: 100%; }
+  .toolbar .left { min-width: 0; }
+  .toolbar .check { flex: 1 1 100%; min-width: 0; }
+  .toolbar .check select { flex: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 }
 
 /* ------------------------------------------------------------------ home page */
