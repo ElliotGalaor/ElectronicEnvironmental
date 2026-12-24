@@ -287,7 +287,11 @@ def detect_description(pages: list[str], meta: dict, lines: list[tuple[int, str]
 
 _ROHS_NEG = re.compile(r"\b(not|non)[\s-]*rohs|rohs[\s-]*non[\s-]*compliant|not\s+(be\s+)?(rohs[\s-]*)?compliant\s+(with|to)\s+rohs|non[\s-]*conforme?\s+(à\s+la\s+)?rohs|(does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|fails?\s+to)\s+(comply|conform)\s+(with|to)\s+(the\s+)?(eu\s+)?rohs|no\s+longer\s+(rohs[\s-]*compliant|compl(y|iant)\s+(with|to)\s+(the\s+)?(eu\s+)?rohs)", re.I)
 # "RoHS compliant: No" (a value at the end of its line)
-_ROHS_NEG_LINE = re.compile(r"rohs[\s-]*(compliant|compliance)?\s*[:=]\s*(no|n|non)\s*[.;,)]*\s*$", re.I)
+_ROHS_NEG_LINE = re.compile(r"rohs[\s-]*(compliant|compliance)?\s*[:=]\s*(no|n|non|not\s+compliant)\s*[.;,)]*\s*$", re.I)
+# A single RoHS directive negated inside a sentence that mentions several of them:
+# "RoHS 2011/65/EU compliant; 2015/863 not compliant".
+_ROHS3_NEG = re.compile(r"2015\s*/\s*863[^.;]{0,40}?(?:not\s+(?:be\s+)?(?:rohs\s+)?compliant|(?:compliant|compliance)\s*[:=]\s*no\b)", re.I)
+_ROHS2_NEG = re.compile(r"2011\s*/\s*65[^.;]{0,40}?(?:not\s+(?:be\s+)?(?:rohs\s+)?compliant|(?:compliant|compliance)\s*[:=]\s*no\b)", re.I)
 _ROHS3 = re.compile(r"2015\s*/\s*863|rohs\s*[-]?\s*(3|iii)\b|\b10\s+(eu\s+)?(rohs\s+)?(restricted\s+)?substances|four\s+phthalates|4\s+phtalates", re.I)
 _ROHS2 = re.compile(r"2011\s*/\s*65|rohs\s*[-]?\s*(2|ii)\b", re.I)
 _ROHS_POS = re.compile(r"rohs[\s-]*(compliant|conforme?|conformity|compliance|certified|:?\s*(yes|y)\b)|rohs\s*(&|and)\s*green|compl(y|ies|iant)\s+(with\s+)?(the\s+)?(eu\s+)?rohs|meets?\s+(the\s+)?(eu\s+)?rohs|conforme?s?\s+(à|a)\s+(la\s+)?(directive\s+)?rohs|rohs\s+directive", re.I)
@@ -295,7 +299,7 @@ _ROHS_BARE = re.compile(r"^\W*rohs\W*$", re.I)  # "• RoHS" bullet alone in a f
 _EXEMPT = re.compile(r"(?<!not\s)(?<!non\s)(?<!non-)exempt", re.I)
 _LEAD_FREE = re.compile(r"pb[\s-]*free|lead[\s-]*free|sans\s+plomb|green\s+(product|package)|halogen[\s-]*free", re.I)
 _REACH = re.compile(r"\bREACH\b|1907\s*/\s*2006|\bSVHC\b")
-_REACH_FREE = re.compile(r"svhc[\s-]*free|\bno\s+svhc|free\s+(of|from)\s+svhc|does\s+not\s+contain\s+(any\s+)?(substances?\s+of\s+very\s+high\s+concern|svhc)|(below|less\s+than|<|under|not\s+exceed(ing)?|n'exc[eè]de\s+pas)\s*0[.,]1\s*%|aucune\s+svhc|sans\s+svhc", re.I)
+_REACH_FREE = re.compile(r"svhc[\s-]*free|\bno\s+svhc|free\s+(of|from)\s+svhc|does\s+not\s+contain\s+(any\s+)?(substances?\s+of\s+very\s+high\s+concern|svhc)|(below|less\s+than|<|under|not\s+exceed(ing)?|n'exc[eè]de\s+pas)\s*0[.,]1\s*%|aucune\s+svhc|sans\s+svhc|svhc[^\n]{0,40}?[:=]\s*(none|no|n)\b", re.I)
 _REACH_POS = re.compile(r"reach[\s-]*(compliant|conforme?|:?\s*yes\b)|compl(y|ies|iant)\s+with\s+(the\s+)?reach|conforme?s?\s+(au\s+r[èe]glement\s+)?reach", re.I)
 _REACH_SVHC = re.compile(r"contains?\s+(the\s+following\s+)?(svhc|substances?\s+of\s+very\s+high\s+concern)|svhc.{0,60}(above|exceed(s|ing)?|greater\s+than|>)\s*0[.,]1|an\s+svhc|contient.{0,40}svhc", re.I)
 _REACH_NEG = re.compile(r"not\s+reach[\s-]*compliant|non[\s-]*reach[\s-]*compliant|reach[\s-]*(compliant|compliance)?\s*:?\s*(no|non)\s*[.;,)]*\s*$|(does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|fails?\s+to)\s+(comply|conform)\s+(with|to)\s+(the\s+)?(eu\s+)?reach|no\s+longer\s+(reach[\s-]*compliant|compl(y|iant)\s+(with|to)\s+(the\s+)?(eu\s+)?reach)|not\s+compliant\s+(with|to)\s+(the\s+)?(eu\s+)?reach", re.I)
@@ -322,6 +326,12 @@ def detect_compliance(lines: list[tuple[int, str]]) -> tuple[dict, dict, list[st
     for p, l, w in windows:
         has_rohs = re.search(r"rohs|2011\s*/\s*65|2015\s*/\s*863", w, re.I)
         if has_rohs:
+            if _ROHS3_NEG.search(w):
+                flags["rohs3_neg"] += 1
+                add("rohs3", p, l)
+            if _ROHS2_NEG.search(w):
+                flags["rohs2_neg"] += 1
+                add("rohs2", p, l)
             if _ROHS_NEG.search(w) or _ROHS_NEG_LINE.search(l):
                 flags["rohs_neg"] += 1
                 add("rohs2", p, l)
@@ -385,7 +395,14 @@ def detect_compliance(lines: list[tuple[int, str]]) -> tuple[dict, dict, list[st
                 res["rohs3"] = "exemption"
     elif flags["lead_free"]:
         notes.append("Only “lead-free / Pb-free / green” mentions were found: not enough to conclude on RoHS")
-    if exemptions:
+    if flags["rohs3_neg"] and not flags["rohs_neg"]:
+        res["rohs3"] = "non_compliant"
+        notes.append("The datasheet states that Directive (EU) 2015/863 is not complied with")
+    if flags["rohs2_neg"] and not flags["rohs_neg"]:
+        res["rohs2"] = "non_compliant"
+        notes.append("The datasheet states that Directive 2011/65/EU is not complied with")
+    # An exemption is only meaningful when the part is otherwise declared compliant.
+    if exemptions and res["rohs2"] != "non_compliant":
         res["rohs_exemptions"] = ", ".join(exemptions)
 
     # --- REACH
