@@ -402,7 +402,7 @@ def detect_compliance(lines: list[tuple[int, str]]) -> tuple[dict, dict, list[st
         res["rohs2"] = "non_compliant"
         notes.append("The datasheet states that Directive 2011/65/EU is not complied with")
     # An exemption is only meaningful when the part is otherwise declared compliant.
-    if exemptions and res["rohs2"] != "non_compliant":
+    if exemptions and res["rohs2"] != "non_compliant" and res["rohs3"] != "non_compliant":
         res["rohs_exemptions"] = ", ".join(exemptions)
 
     # --- REACH
