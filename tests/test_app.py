@@ -234,6 +234,24 @@ def test_datasheet_without_compliance(monkeypatch):
     assert any("lead-free" in n for n in d["notes"])
 
 
+def test_datasheet_negated_rohs_and_svhc_phrases(monkeypatch):
+    monkeypatch.setattr(datasheet_ai, "available", lambda: False)
+
+    def fields_for(line: str) -> dict:
+        data = make_pdf([["LM358 Dual Operational Amplifier", "Texas Instruments www.ti.com", line]])
+        r = extract_pdf(data, "x.pdf")
+        assert r.status_code == 200, r.text
+        return r.json()["fields"]
+
+    assert fields_for("RoHS compliance: Not compliant")["rohs2"] == "non_compliant"
+    assert fields_for("Contains SVHC: No")["reach"] == "compliant"
+    assert fields_for("Pb-free, RoHS compliant, SVHC > 0.1%: none")["reach"] == "compliant"
+    assert fields_for("RoHS 2011/65/EU compliant; 2015/863 not compliant")["rohs3"] == "non_compliant"
+
+    f = fields_for("The device is not RoHS compliant with exemption 6(c).")
+    assert f["rohs2"] == "non_compliant" and f["rohs_exemptions"] == ""
+
+
 def test_datasheet_invalid_file():
     assert extract_pdf(b"not a pdf", "x.pdf").status_code == 422
 
