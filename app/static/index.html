@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoHS / REACH Checker</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=54">
+<link rel="stylesheet" href="/static/style.css?v=55">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -452,6 +452,8 @@
     </div>
   </section>
 </main>
+<p class="keyhelp"><button type="button" class="linkbtn" id="btnKeys" aria-keyshortcuts="?">Keyboard shortcuts</button></p>
+<p class="vh" id="kbdStatus" role="status" aria-live="polite"></p>
 
 <!-- ============================== SIGN-IN DIALOG ============================== -->
 <dialog id="dlgAuth" class="narrow">
@@ -664,6 +666,20 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=54"></script>
+<!-- ============================== KEYBOARD SHORTCUTS DIALOG ============================== -->
+<dialog id="dlgKeys" class="narrow" aria-labelledby="keysTitle">
+  <h2 id="keysTitle">Keyboard shortcuts</h2>
+  <p class="muted small">Shortcuts are ignored while you type in a field. They never use Ctrl or Alt.</p>
+  <dl class="keylist">
+    <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+    <dt><kbd>/</kbd></dt><dd>Go to the search box of the page; <kbd>Esc</kbd> clears it</dd>
+    <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>BOM analysis: next / previous line</dd>
+    <dt><kbd>x</kbd></dt><dd>BOM analysis: tick or untick &ldquo;checked&rdquo; on the line in focus</dd>
+    <dt><kbd>Enter</kbd></dt><dd>BOM analysis: open the component page of the line in focus</dd>
+  </dl>
+  <div class="dlgactions"><span class="spacer"></span><button type="button" class="btn" id="btnKeysClose">Close</button></div>
+</dialog>
+
+<script src="/static/app.js?v=55"></script>
 </body>
 </html>
