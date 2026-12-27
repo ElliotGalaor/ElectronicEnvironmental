@@ -343,7 +343,7 @@ line in focus is outlined and announced, for example "Line 12, 12 of 240"), `x` 
   Uniqueness key: part number + manufacturer. On an existing component, only the fields mapped to a column
   and filled in are changed (a missing column or an empty cell does not replace the value in the database).
   "Last checked" dates are stored as `YYYY-MM-DD`; they can be written `DD/MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY`
-  (day first) or `YYYY-MM-DD`, and a value that is not a date is refused.
+  (day first) or `YYYY-MM-DD`, and a value that is not a date, or that is in the future, is refused.
   ```bash
   .venv\Scripts\python cli.py import my_database.xlsx
   ```
