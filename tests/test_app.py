@@ -2008,6 +2008,8 @@ def test_last_checked_dates_normalised(tmp_path):
     assert comp["last_checked"] == "2026-10-03"  # day first, stored YYYY-MM-DD (shown by the date field)
     r = client.post("/api/components", json={"mpn": "DATE-BAD-1", "manufacturer": "Acme", "last_checked": "yesterday-ish"})
     assert r.status_code == 422 and "Invalid date" in r.json()["detail"]
+    r = client.post("/api/components", json={"mpn": "DATE-FUT-1", "manufacturer": "Acme", "last_checked": "2999-01-01"})
+    assert r.status_code == 422 and "future" in r.json()["detail"]
     # Dates stored as written by older versions are converted at start-up
     path = tmp_path / "old.db"
     with db.session(path) as conn:

@@ -29,7 +29,7 @@ import sqlite3
 import unicodedata
 from collections import Counter
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -525,6 +525,9 @@ def normalize_date(value: str | None, field: str = "last_checked") -> str:
     date = parse_date(value)
     if date is None:
         raise ValidationError(f"Invalid date for {field!r}: {value!r} (expected YYYY-MM-DD or DD/MM/YYYY)")
+    # one day of slack: the browser fills in the date of the user's own time zone
+    if date and date > (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat():
+        raise ValidationError(f"Invalid date for {field!r}: {value!r} is in the future")
     return date
 
 
