@@ -1059,7 +1059,11 @@ function renderManufacturers() {
 
 let currentMfr = null;
 
+let refreshingRoute = false; // route() rerun by afterDbChange, not a visit
+
 async function openManufacturer(key) {
+  const refresh = refreshingRoute;
+  refreshingRoute = false;
   $("#mfrList").hidden = true;
   $("#mfrDetail").hidden = false;
   $("#mfrName").textContent = "Loading…";
@@ -1068,6 +1072,10 @@ async function openManufacturer(key) {
     currentMfr = await (await api("/api/manufacturers/" + encodeURIComponent(key === "" ? "_" : key))).json();
   } catch (e) {
     currentMfr = null;
+    if (refresh && e.message === "Manufacturer not found") { // its last component was edited or deleted: back to the list
+      location.hash = "#manufacturers";
+      return;
+    }
     $("#mfrName").textContent = "Manufacturer not found";
     $("#mfrAliases").textContent = e.message === "Manufacturer not found" ? "" : e.message;
     $("#mfrBody").hidden = true;
@@ -1254,7 +1262,11 @@ function afterDbChange(deleted = false) {
   }
   if (state.user) refreshUser(); // components left for the day
   if ($("#tab-database").classList.contains("active")) loadComponents();
-  if ($("#tab-manufacturers").classList.contains("active") || $("#tab-component").classList.contains("active")) route();
+  if ($("#tab-manufacturers").classList.contains("active") || $("#tab-component").classList.contains("active")) {
+    refreshingRoute = true;
+    route();
+    refreshingRoute = false;
+  }
   if (state.report) runAnalysis(); // rerun the analysis with the updated database
 }
 
