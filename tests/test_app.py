@@ -2828,3 +2828,12 @@ def test_toolbar_drop_downs_fit_the_screen_on_a_phone():
     assert "  .toolbar .left { min-width: 0; }" in phone  # the row may shrink below its widest drop-down
     assert ".toolbar .check { flex: 1 1 100%; min-width: 0; }" in phone  # each filter takes its own row
     assert ".toolbar .check select { flex: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis; }" in phone  # long options are cut
+
+
+def test_manufacturer_page_returns_to_the_list_when_its_last_component_moves_away():
+    js = client.get("/static/app.js").text.replace("\r\n", "\n")
+    # afterDbChange reruns route() flagged as a refresh; openManufacturer then leaves for the list on a 404
+    assert "refreshingRoute = true;\n    route();" in js
+    body = js.split("async function openManufacturer(key) {")[1].split("renderManufacturer();")[0]
+    assert 'if (refresh && e.message === "Manufacturer not found")' in body
+    assert 'location.hash = "#manufacturers";' in body
