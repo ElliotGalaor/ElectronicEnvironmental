@@ -1419,6 +1419,10 @@ def test_distributor_status_wording_is_understood():
         ("Not RoHS Compliant", rohs, "non_compliant"), ("REACH Unaffected", reach, "compliant"),
         ("Contains SVHC > 0.1%", reach, "svhc"), ("SVHC free", reach, "compliant"),
         ("Vendor undefined", rohs, "unknown"), ("Not applicable", reach, "unknown"),
+        # French negation: "pas" (not)
+        ("Pas conforme", rohs, "non_compliant"), ("Pas conforme", reach, "non_compliant"),
+        ("Ne pas conforme", rohs, "non_compliant"), ("Pas conforme RoHS", rohs, "non_compliant"),
+        ("Pas de SVHC", reach, "compliant"),
     ):
         assert db.clean_status(raw, allowed, "status") == status, raw
     with pytest.raises(db.ValidationError):
