@@ -1718,6 +1718,16 @@ def test_svhc_alias_needs_a_space_before_the_parenthesis():
     assert ALIAS_RE.findall("Bis(2-ethylhexyl) phthalate (DEHP)") == ["DEHP"]
 
 
+def test_svhc_generic_word_after_no_does_not_hide_the_next_substance():
+    from app import svhc
+    svhc._patterns.cache_clear()
+    def ids(t):
+        return [x["id"] for x in svhc.match_text(t)]
+    for text in ("No SVHC, DEHP 0.3 %", "Contains no SVHC, DEHP 0.3%", "without SVHC, DEHP 0.1%"):
+        assert "bis-2-ethylhexyl-phthalate-dehp" in ids(text), text
+    assert "bis-2-ethylhexyl-phthalate-dehp" not in ids("no DEHP")
+
+
 def test_svhc_tab_without_the_list(monkeypatch):
     from app import svhc
     monkeypatch.setattr(svhc, "_data", lambda: {"substances": []})
