@@ -135,7 +135,9 @@ def report_csv(report: dict) -> bytes:
     columns = _columns(report)
     w.writerow([c for c, _ in columns])
     for line in report["lines"]:
-        w.writerow([csv_safe(f(line)) for _, f in columns])
+        # the Match labels are the tool's own words (the "-" of a line not populated), not BOM text
+        w.writerow([f(line) if name == "Match" and f(line) in MATCH_LABELS.values() else csv_safe(f(line))
+                    for name, f in columns])
     return buf.getvalue().encode("utf-8-sig")
 
 

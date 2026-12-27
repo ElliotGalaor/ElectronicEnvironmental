@@ -143,6 +143,15 @@ def test_xlsx_and_csv_export():
         assert r.status_code == 200 and len(r.content) > 500
 
 
+def test_csv_report_keeps_the_dash_of_a_line_not_populated():
+    text = (ROOT / "examples" / "bom_example.csv").read_bytes()
+    r = client.post("/api/analyze?format=csv", files={"file": ("bom.csv", text)})
+    rows = [line.split(";") for line in r.content.decode("utf-8-sig").splitlines()]
+    match = rows[0].index("Match")
+    cells = [row[match] for row in rows[1:]]
+    assert "-" in cells and "'-" not in cells
+
+
 def test_component_crud():
     r = client.post("/api/components", json={"mpn": "TEST-123", "manufacturer": "Acme", "rohs2": "yes", "rohs3": "Compliant", "reach": "SVHC"})
     assert r.status_code == 201, r.text
