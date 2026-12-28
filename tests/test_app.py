@@ -1234,6 +1234,26 @@ def test_exemptions_api():
     assert r.status_code == 200 and r.json()["notes"].startswith("Renewal")
 
 
+def test_duplicate_normalized_exemptions_are_counted_and_noted_once():
+    response = client.post("/api/components", json={
+        "mpn": "DUP-EXEMPT-1",
+        "manufacturer": "TestCo",
+        "rohs2": "exemption",
+        "rohs3": "exemption",
+        "reach": "compliant",
+        "rohs_exemptions": "7(c)-I, 7c-I",
+    })
+    assert response.status_code == 201, response.text
+
+    detail = client.get("/api/exemptions/7(c)-I").json()
+    matches = [component for component in detail["components"] if component["mpn"] == "DUP-EXEMPT-1"]
+    assert len(matches) == 1
+    assert detail["manufacturers"]["TestCo"] == 1
+
+    line = analyze_text("MPN,Manufacturer\nDUP-EXEMPT-1,TestCo\n")["lines"][0]
+    assert sum(note.startswith("RoHS exemption") for note in line["notes"]) == 1
+
+
 # ------------------------------------------------------------------ manual column mapping (#15)
 
 UNUSUAL_BOM = (

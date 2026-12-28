@@ -136,8 +136,8 @@ def describe(code: str) -> dict:
 def _components_by_key(conn: sqlite3.Connection) -> dict[str, list[sqlite3.Row]]:
     out: dict[str, list] = {}
     for r in conn.execute("SELECT * FROM components WHERE rohs_exemptions != '' ORDER BY manufacturer, mpn"):
-        for c in split_codes(r["rohs_exemptions"]):
-            out.setdefault(normalize_key(c), []).append(r)
+        for key in dict.fromkeys(normalize_key(c) for c in split_codes(r["rohs_exemptions"])):
+            out.setdefault(key, []).append(r)
     return out
 
 
