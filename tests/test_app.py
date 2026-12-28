@@ -2849,3 +2849,11 @@ def test_manufacturer_page_returns_to_the_list_when_its_last_component_moves_awa
     body = js.split("async function openManufacturer(key) {")[1].split("renderManufacturer();")[0]
     assert 'if (refresh && e.message === "Manufacturer not found")' in body
     assert 'location.hash = "#manufacturers";' in body
+
+
+def test_eccn_500_series_text_depends_on_category():
+    firearms = client.get("/api/eccn/0A501").json()
+    assert "firearms" in firearms["explanation"] and "spacecraft" not in firearms["explanation"]
+    assert "spacecraft" not in firearms["control_scope"] and "USML" in firearms["control_scope"]
+    space = client.get("/api/eccn/9A515").json()
+    assert "spacecraft" in space["explanation"]
