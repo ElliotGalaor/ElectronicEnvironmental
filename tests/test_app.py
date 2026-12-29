@@ -2588,6 +2588,8 @@ def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_l
                  "absence of lead", "Lead: none", "Lead not detected", "Lead - not present", "Doesn't contain lead"):
         assert ids(text) == [], text
     assert ids("No SVHC. Lead 0.2 %") == ["lead"]
+    for text in ("Not lead free", "Not DEHP free", "not free of lead", "Lead free: no"):
+        assert "lead" in ids(text) or "bis-2-ethylhexyl-phthalate-dehp" in ids(text), text
     assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
     assert ids("no lead (CAS 7439-92-1)") == ["lead"]
 

@@ -64,8 +64,16 @@ def _absent(text: str, m: re.Match) -> bool:
     """True when the text says the substance is absent ("no lead", "DEHP free", "without cadmium")."""
     start = m.start()
     before = text[max(0, start - 30):start]
+    after = text[m.end():m.end() + 20]
+    # Negating a "free" claim means the substance is present, not absent.
+    if re.search(r"(?i)(?:\bnot|isn't|is not|no longer)\s+$", before) and re.match(r"(?i)\s+free\b", after):
+        return False
+    if re.search(r"(?i)\bnot\s+free\s+(?:of|from)\s+$", before):
+        return False
+    if re.match(r"(?i)\s+free\s*[:\-\u2013]\s*no\b", after):
+        return False
     # only the nearest words count: "no DEHP, no lead", but not "no SVHC. Lead 0.2 %"
-    return bool(_NEG_BEFORE.search(before.split(".")[-1].split(";")[-1])) or bool(_NEG_AFTER.match(text[m.end():m.end() + 20]))
+    return bool(_NEG_BEFORE.search(before.split(".")[-1].split(";")[-1])) or bool(_NEG_AFTER.match(after))
 
 
 def _mentions(pattern: re.Pattern, text: str) -> bool:
