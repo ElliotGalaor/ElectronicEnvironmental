@@ -2335,6 +2335,11 @@ def test_detail_headings_wrap_long_names():
     assert ".mfrhead > * { min-width: 0; }" in css
 
 
+def test_chart_legend_rows_are_touch_targets():
+    css = client.get("/static/style.css").text
+    assert "@media (pointer: coarse) { .legend { gap: 2px; } .legend button { min-height: 32px; } }" in css
+
+
 def test_page_semantics_for_assistive_technologies():
     import re
     page = client.get("/").text
