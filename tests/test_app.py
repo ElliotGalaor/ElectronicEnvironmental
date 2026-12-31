@@ -2898,3 +2898,14 @@ def test_eccn_500_series_text_depends_on_category():
     assert "spacecraft" not in firearms["control_scope"] and "USML" in firearms["control_scope"]
     space = client.get("/api/eccn/9A515").json()
     assert "spacecraft" in space["explanation"]
+
+
+def test_bom_line_search_ignores_accents_and_punctuation():
+    """The search box of the BOM lines folds case and accents, finds a part number whatever its punctuation,
+    and also looks at the matched part (#213)."""
+    js = client.get("/static/app.js").text
+    assert 'normalize("NFD").replace(/\\p{M}/gu, "")' in js
+    assert 'replace(/[^a-z0-9]/g, "")' in js
+    assert "c.mpn, c.manufacturer" in js and "if (q && !lineMatches(l, q)) return false;" in js
+    version = re.search(r"/static/app\.js\?v=(\d+)", client.get("/").text)
+    assert version and int(version.group(1)) >= 57
