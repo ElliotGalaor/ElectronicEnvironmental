@@ -20,6 +20,7 @@ from .db import (
     row_to_dict,
 )
 from .exemptions import describe as describe_exemption
+from .exemptions import normalize_key as normalize_exemption_key
 from .exemptions import split_codes
 from .tables import BomLine, ColumnMapping
 
@@ -378,7 +379,12 @@ def _exemption_notes(res: LineResult) -> None:
     """Notes on the RoHS exemptions of a line: expiry within a year (counted in the summary) or date passed,
     otherwise a reminder to check the expiry date."""
     others = []
+    seen_codes = set()
     for code in split_codes(res.exemptions):
+        key = normalize_exemption_key(code)
+        if key in seen_codes:
+            continue
+        seen_codes.add(key)
         d = describe_exemption(code)
         name, status = (d["code"] if d["found"] else code), d["status"]
         if status["kind"] == "expiring_soon":
