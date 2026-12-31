@@ -253,6 +253,10 @@ def test_datasheet_negated_rohs_and_svhc_phrases(monkeypatch):
         return r.json()["fields"]
 
     assert fields_for("RoHS compliance: Not compliant")["rohs2"] == "non_compliant"
+    for line in ("RoHS: Non-compliant", "RoHS status: Not compliant"):
+        f = fields_for(line)
+        assert f["rohs2"] == "non_compliant" and f["rohs3"] == "non_compliant", line
+    assert fields_for("REACH: Not compliant")["reach"] == "non_compliant"
     assert fields_for("Contains SVHC: No")["reach"] == "compliant"
     assert fields_for("Pb-free, RoHS compliant, SVHC > 0.1%: none")["reach"] == "compliant"
     assert fields_for("RoHS 2011/65/EU compliant; 2015/863 not compliant")["rohs3"] == "non_compliant"

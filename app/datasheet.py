@@ -287,7 +287,7 @@ def detect_description(pages: list[str], meta: dict, lines: list[tuple[int, str]
 
 _ROHS_NEG = re.compile(r"\b(not|non)[\s-]*rohs|rohs[\s-]*non[\s-]*compliant|not\s+(be\s+)?(rohs[\s-]*)?compliant\s+(with|to)\s+rohs|non[\s-]*conforme?\s+(à\s+la\s+)?rohs|(does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|fails?\s+to)\s+(comply|conform)\s+(with|to)\s+(the\s+)?(eu\s+)?rohs|no\s+longer\s+(rohs[\s-]*compliant|compl(y|iant)\s+(with|to)\s+(the\s+)?(eu\s+)?rohs)", re.I)
 # "RoHS compliant: No" (a value at the end of its line)
-_ROHS_NEG_LINE = re.compile(r"rohs[\s-]*(compliant|compliance)?\s*[:=]\s*(no|n|non|not\s+compliant)\s*[.;,)]*\s*$", re.I)
+_ROHS_NEG_LINE = re.compile(r"rohs[\s\w-]{0,20}?\s*[:=]\s*(no|n|non|(not|non)[\s-]*compliant)\s*[.;,)]*\s*$", re.I)
 # A single RoHS directive negated inside a sentence that mentions several of them:
 # "RoHS 2011/65/EU compliant; 2015/863 not compliant".
 # Same clause only: a negation after "compliant" or about REACH is not about the directive.
@@ -304,7 +304,7 @@ _REACH = re.compile(r"\bREACH\b|1907\s*/\s*2006|\bSVHC\b")
 _REACH_FREE = re.compile(r"svhc[\s-]*free|\bno\s+svhc|free\s+(of|from)\s+svhc|does\s+not\s+contain\s+(any\s+)?(substances?\s+of\s+very\s+high\s+concern|svhc)|(below|less\s+than|<|under|not\s+exceed(ing)?|n'exc[eè]de\s+pas)\s*0[.,]1\s*%|aucune\s+svhc|sans\s+svhc|svhc(?:[^.,;:=]|\d[.,]\d){0,30}[:=]\s*(none|no)\b", re.I)
 _REACH_POS = re.compile(r"reach[\s-]*(compliant|conforme?|:?\s*yes\b)|compl(y|ies|iant)\s+with\s+(the\s+)?reach|conforme?s?\s+(au\s+r[èe]glement\s+)?reach", re.I)
 _REACH_SVHC = re.compile(r"contains?\s+(the\s+following\s+)?(svhc|substances?\s+of\s+very\s+high\s+concern)|svhc.{0,60}(above|exceed(s|ing)?|greater\s+than|>)\s*0[.,]1|an\s+svhc|contient.{0,40}svhc", re.I)
-_REACH_NEG = re.compile(r"not\s+reach[\s-]*compliant|non[\s-]*reach[\s-]*compliant|reach[\s-]*(compliant|compliance)?\s*:?\s*(no|non)\s*[.;,)]*\s*$|(does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|fails?\s+to)\s+(comply|conform)\s+(with|to)\s+(the\s+)?(eu\s+)?reach|no\s+longer\s+(reach[\s-]*compliant|compl(y|iant)\s+(with|to)\s+(the\s+)?(eu\s+)?reach)|not\s+compliant\s+(with|to)\s+(the\s+)?(eu\s+)?reach", re.I)
+_REACH_NEG = re.compile(r"not\s+reach[\s-]*compliant|reach[\s\w-]{0,20}?\s*[:=]\s*(not|non)[\s-]*compliant\s*[.;,)]*\s*$|non[\s-]*reach[\s-]*compliant|reach[\s-]*(compliant|compliance)?\s*:?\s*(no|non)\s*[.;,)]*\s*$|(does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|fails?\s+to)\s+(comply|conform)\s+(with|to)\s+(the\s+)?(eu\s+)?reach|no\s+longer\s+(reach[\s-]*compliant|compl(y|iant)\s+(with|to)\s+(the\s+)?(eu\s+)?reach)|not\s+compliant\s+(with|to)\s+(the\s+)?(eu\s+)?reach", re.I)
 
 
 def detect_compliance(lines: list[tuple[int, str]]) -> tuple[dict, dict, list[str]]:
