@@ -2588,8 +2588,16 @@ def test_svhc_text_saying_a_substance_is_absent_is_not_linked(sample_candidate_l
                  "absence of lead", "Lead: none", "Lead not detected", "Lead - not present", "Doesn't contain lead"):
         assert ids(text) == [], text
     assert ids("No SVHC. Lead 0.2 %") == ["lead"]
-    for text in ("Not lead free", "Not DEHP free", "not free of lead", "Lead free: no"):
-        assert "lead" in ids(text) or "bis-2-ethylhexyl-phthalate-dehp" in ids(text), text
+    # A negated "free" claim says that the substance is there (#210), "lead-free" being the usual spelling
+    for text in ("Not lead free", "not free of lead", "Lead free: no", "Not lead-free", "Lead-free: no",
+                 "isn't lead-free", "no longer lead free", "Not a lead-free part", "not completely lead free"):
+        assert ids(text) == ["lead"], text
+    for text in ("Not DEHP free", "Not DEHP-free", "Lead free, not DEHP free"):
+        assert ids(text) == ["bis-2-ethylhexyl-phthalate-dehp"], text
+    # A "no" about something else leaves the claim as it is; "lead-acid" and "leaded" are other words
+    for text in ("Lead free - no halogen", "Lead-free \u2013 no cadmium", "Lead free: no DEHP", "Lead-free",
+                 "Not applicable. Lead free", "lead-acid battery", "unleaded"):
+        assert ids(text) == [], text
     assert ids("Lead free finish, DEHP") == ["bis-2-ethylhexyl-phthalate-dehp"]
     assert ids("no lead (CAS 7439-92-1)") == ["lead"]
 

@@ -37,7 +37,8 @@ def substances() -> list[dict]:
 
 
 def _word(text: str) -> str:
-    return r"(?<![\w-])" + re.escape(text) + r"(?![\w-])"
+    # not inside a longer word ("leaded", "lead-acid"), but "lead-free" is about lead: see _absent
+    return r"(?<![\w-])" + re.escape(text) + r"(?!\w|-(?!(?i:free)(?![\w-])))"
 
 
 @lru_cache(maxsize=1)
@@ -66,11 +67,13 @@ def _absent(text: str, m: re.Match) -> bool:
     before = text[max(0, start - 30):start]
     after = text[m.end():m.end() + 20]
     # Negating a "free" claim means the substance is present, not absent.
-    if re.search(r"(?i)(?:\bnot|isn't|is not|no longer)\s+$", before) and re.match(r"(?i)\s+free\b", after):
+    if (re.search(r"(?i)\b(?:not|isn['\u2019]t|no\s+longer)\s+(?:(?:an?|yet|fully|completely|entirely)\s+)?$", before)
+            and re.match(r"(?i)[\s-]+free\b", after)):
         return False
     if re.search(r"(?i)\bnot\s+free\s+(?:of|from)\s+$", before):
         return False
-    if re.match(r"(?i)\s+free\s*[:\-\u2013]\s*no\b", after):
+    # "Lead free: no", but not "Lead free - no halogen", which is about something else
+    if re.match(r"(?i)[\s-]+free\s*[:\-\u2013]\s*no\s*(?:[.,;)]|$)", after):
         return False
     # only the nearest words count: "no DEHP, no lead", but not "no SVHC. Lead 0.2 %"
     return bool(_NEG_BEFORE.search(before.split(".")[-1].split(";")[-1])) or bool(_NEG_AFTER.match(after))
