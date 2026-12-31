@@ -452,6 +452,13 @@ def test_edit_manufacturer():
     assert d["website"] == "https://www.murata.com" and d["website_is_default"]
 
 
+def test_edit_manufacturer_keeps_equivalent_counts():
+    before = client.get("/api/manufacturers/ti").json()["components"]
+    assert any(c["equivalents"] for c in before)
+    after = client.put("/api/manufacturers/ti", json={"notes": "same counts"}).json()["components"]
+    assert {c["id"]: c["equivalents"] for c in after} == {c["id"]: c["equivalents"] for c in before}
+
+
 # ---------------------------------------------------------------- equivalents and replacements
 
 from app import alternates  # noqa: E402

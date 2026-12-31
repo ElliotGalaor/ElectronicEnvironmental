@@ -1153,9 +1153,12 @@ def update_manufacturer(key: str, body: ManufacturerIn, conn=Depends(get_conn)):
     if manufacturers.get(conn, key) is None:
         raise HTTPException(404, "Manufacturer not found")
     try:
-        return manufacturers.update(conn, key, body.model_dump())
+        info = manufacturers.update(conn, key, body.model_dump())
     except db.ValidationError as exc:
         raise HTTPException(422, str(exc)) from exc
+    # Same answer as the GET route: the page replaces its data with this response
+    alternates.EquivalentCounter(conn).annotate(info["components"])
+    return info
 
 
 # ---------------------------------------------------------------- RoHS exemptions
