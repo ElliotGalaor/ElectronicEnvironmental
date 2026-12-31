@@ -59,8 +59,8 @@ GROUPS = {
 }
 
 
-def control_regime(number: int) -> tuple[str, str]:
-    """Reason for control given by the entry number (last 3 digits)."""
+def control_regime(number: int, category: str = "") -> tuple[str, str]:
+    """Reason for control given by the entry number (last 3 digits) and the category."""
     if number < 100:
         return ("National security (Wassenaar Arrangement)",
                 "Dual-use items controlled under multilateral agreements: the strictest control, a licence is often required outside allied countries.")
@@ -70,6 +70,8 @@ def control_regime(number: int) -> tuple[str, str]:
         return ("Nuclear non-proliferation (NSG)", "Controlled under the Nuclear Suppliers Group.")
     if number < 400:
         return ("Chemical and biological weapons (Australia Group)", "Controlled under the Australia Group.")
+    if 500 <= number < 600 and category == "0":
+        return ("“500 series” (firearms)", "Firearms and ammunition moved from the US Munitions List (USML categories I to III).")
     if 500 <= number < 600:
         return ("“500 series” (spacecraft)", "Space items moved from the US Munitions List (USML).")
     if 600 <= number < 700:
@@ -119,7 +121,7 @@ def describe(code: str) -> dict:
     entry = f"{cat}{grp}{num}"
     cat_name, cat_desc = CATEGORIES[cat]
     grp_name, grp_desc = GROUPS[grp]
-    reg_name, reg_desc = control_regime(int(num))
+    reg_name, reg_desc = control_regime(int(num), cat)
     heading = headings.get(entry, "")
     parts = [
         {"code": cat, "label": "Category", "name": cat_name, "description": cat_desc},
