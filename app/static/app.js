@@ -744,9 +744,21 @@ function lineVisible(l, checked) {
   if (f === "svhc" && !st.some((s) => ["svhc", "exemption"].includes(s))) return false;
   if (f === "eccn" && !(l.component && l.component.eccn && l.component.eccn !== "EAR99")) return false;
   if (state.chartFilter && l[state.chartFilter.norm] !== state.chartFilter.status) return false;
-  const q = $("#lineSearch").value.trim().toLowerCase();
-  if (q && ![l.bom_mpn, l.internal_ref, l.designator, l.bom_manufacturer, l.bom_description].join(" ").toLowerCase().includes(q)) return false;
+  const q = $("#lineSearch").value.trim();
+  if (q && !lineMatches(l, q)) return false;
   return true;
+}
+
+// Search text of a BOM line: ignores case and accents, and a part number is also found whatever its punctuation
+// (as in the component database search). The part the line was matched to is searched too.
+const foldText = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const squashText = (s) => foldText(s).replace(/[^a-z0-9]/g, "");
+function lineMatches(l, q) {
+  const c = l.component || {};
+  const texts = [l.bom_mpn, l.internal_ref, l.designator, l.bom_manufacturer, l.bom_description, c.mpn, c.manufacturer];
+  if (texts.some((t) => foldText(t).includes(foldText(q)))) return true;
+  const sq = squashText(q);
+  return sq !== "" && [l.bom_mpn, l.internal_ref, c.mpn].some((t) => squashText(t).includes(sq));
 }
 
 /* Lines ticked as checked during a review: kept in this browser for this BOM file, and only for the part that was
