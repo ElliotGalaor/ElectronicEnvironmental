@@ -436,14 +436,14 @@ def _parse_substitutions(text: str) -> dict[int, int]:
     """{"<line number>": <component id>} sent by the interface; HTTP 400 in plain words otherwise."""
     try:
         data = json.loads(text) if text else {}
-    except json.JSONDecodeError:
+    except ValueError:  # JSONDecodeError, and the error of an integer with more than 4300 digits
         raise HTTPException(400, "substitutions parameter: invalid JSON") from None
     if not isinstance(data, dict):
         raise HTTPException(400, "substitutions parameter: a JSON object is expected")
     subs = {}
     for line, comp_id in data.items():
-        if not (line.isascii() and line.isdigit()):  # int() would also take "١", "1_0" or " 1"
-            raise HTTPException(400, f'substitutions parameter: "{line}" is not a line number')
+        if not (line.isascii() and line.isdigit() and len(line) <= 9):  # int() would also take "١", "1_0" or " 1"
+            raise HTTPException(400, f'substitutions parameter: "{line[:20]}" is not a line number')
         # true and 1.5 are not component ids (int() would read them as 1)
         if isinstance(comp_id, bool) or not isinstance(comp_id, int):
             raise HTTPException(400, f"substitutions parameter: the component of line {line} must be a whole number")
@@ -468,9 +468,11 @@ async def analyze_bom(
     overrides = _parse_mapping(mapping)
     subs = _parse_substitutions(substitutions)
     try:
-        manual = parse_classifications(json.loads(classifications)) if classifications else {}
-    except json.JSONDecodeError:
+        classified = json.loads(classifications) if classifications else {}
+    except ValueError:  # JSONDecodeError, and the error of an integer with more than 4300 digits
         raise HTTPException(400, "classifications parameter: invalid JSON") from None
+    try:
+        manual = parse_classifications(classified)
     except ValueError as exc:
         raise HTTPException(400, f"classifications parameter: {exc}") from None
     try:
