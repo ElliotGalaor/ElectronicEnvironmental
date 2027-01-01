@@ -2712,6 +2712,21 @@ def test_analysis_parameters_are_checked_in_plain_words():
     assert post(substitutions='{"2": %d}' % comp_id("NE555P")).status_code == 200
 
 
+def test_analysis_parameters_with_huge_integers_get_a_400():
+    """An integer of more than 4300 digits is a 400 in plain words, not a 500 or a Python message (#217)."""
+    c = TestClient(app, raise_server_exceptions=False)
+    huge = "9" * 5000
+    def post(**data):
+        return c.post("/api/analyze", files={"file": ("b.csv", BOM_SWAP.encode())}, data=data)
+    for r, name in ((post(substitutions='{"1": %s}' % huge), "substitutions"),
+                    (post(classifications='{"1": %s}' % huge), "classifications")):
+        assert r.status_code == 400 and r.json()["detail"] == f"{name} parameter: invalid JSON"
+    r = post(substitutions='{"%s": 1}' % huge)
+    assert r.status_code == 400 and "is not a line number" in r.json()["detail"] and len(r.json()["detail"]) < 100
+    r = post(classifications='{"%s": {}}' % huge)
+    assert r.status_code == 400 and "is not a line number" in r.json()["detail"] and len(r.json()["detail"]) < 100
+
+
 def test_sign_up_name_is_checked():
     """A lone surrogate or a control character in the name is a 422, not a 500; so is a NUL in the address (#150)."""
     c = TestClient(app, raise_server_exceptions=False)
